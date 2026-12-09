@@ -77,6 +77,17 @@ td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;te
 .imp .nuevo td{background:rgba(226,163,61,.07)}
 .imp .nuevo input,.imp .nuevo select{border-radius:6px;padding:4px 6px;font-size:.8rem}
 .tag.sug{background:rgba(226,163,61,.18);color:var(--amber)}
+.resumen-stock{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:8px;font-size:.88rem;color:var(--muted)}
+.resumen-stock b{color:var(--ink);font-family:'Space Grotesk',sans-serif}
+.resumen-stock .alerta,.resumen-stock .alerta b{color:var(--danger)}
+tr.bajo td{background:rgba(224,104,90,.07)}
+td input.minimo{width:96px;border-radius:6px;padding:3px 6px;font-size:.8rem;text-align:right}
+.pdfu td input{width:100%;border-radius:6px;padding:4px 6px;font-size:.8rem;text-align:right}
+.pdfu td.sinprecio input.base{border-color:var(--danger)}
+.pdfu tr.omitida td{opacity:.4}
+.pdf-opc{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.pdf-opc2{display:grid;grid-template-columns:1fr 1fr 110px;gap:10px;margin-bottom:12px}
+@media(max-width:700px){.pdf-opc,.pdf-opc2{grid-template-columns:1fr 1fr}}
 .fila-hdr{display:grid;grid-template-columns:1fr 1.4fr 2fr;gap:10px;margin-bottom:12px}
 @media(max-width:700px){.fila-hdr{grid-template-columns:1fr}}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:11px 18px;border-radius:var(--radius);font-size:.83rem;display:none;z-index:60}
@@ -87,6 +98,7 @@ td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;te
   <div><h1>Stock propio</h1><div class="sub">Material guardado para imprevistos de obra</div></div>
   <div class="spacer"></div>
   <button class="btn ghost" id="b-sync">Sincronizar con el celular</button>
+  <button class="btn ghost" id="b-pdfu" title="Detalle para el cliente de lo que se usó, con precios y recargo">PDF de materiales utilizados</button>
   <button class="btn ghost" onclick="location.href='/materiales_catalogo.html'">Materiales típicos</button>
   <button class="btn ghost" onclick="location.href='/'">Inicio</button>
 </header>
@@ -178,6 +190,38 @@ td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;te
   </div>
 </div></div>
 
+<div class="overlay" id="ov-pdfu"><div class="caja">
+  <div class="cab"><b style="font-size:1.05rem">PDF de materiales utilizados</b><button class="btn sm" id="pu-cerrar">Cerrar</button></div>
+  <p class="nota" style="margin:0 0 10px">Arma el detalle para el cliente con los <b>consumos</b> de stock del filtro elegido. El precio de lista es el último
+    precio de reposición; el recargo se suma a ese precio y en el PDF el cliente ve sólo el precio final.</p>
+  <div class="pdf-opc">
+    <div class="campo"><label for="pu-obra">Obra</label><select id="pu-obra"><option value="">Todas (sin filtrar por obra)</option></select></div>
+    <div class="campo"><label for="pu-desde">Desde</label><input id="pu-desde" type="date"></div>
+    <div class="campo"><label for="pu-hasta">Hasta</label><input id="pu-hasta" type="date"></div>
+    <div class="campo"><label for="pu-recargo" title="Se aplica a todas las líneas; después podés cambiarlo en cada una">Recargo general (%)</label>
+      <input id="pu-recargo" type="text" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <div class="pdf-opc2">
+    <div class="campo"><label for="pu-cliente">Cliente</label><input id="pu-cliente" placeholder="opcional"></div>
+    <div class="campo"><label for="pu-dir">Dirección</label><input id="pu-dir" placeholder="opcional"></div>
+    <div></div>
+  </div>
+  <div style="overflow-x:auto"><table class="pdfu"><thead><tr><th style="width:28px"></th><th>Ítem</th><th class="num">Cantidad</th>
+    <th class="num" style="width:120px">Precio de lista ($)</th><th class="num" style="width:90px">Recargo %</th>
+    <th class="num">Precio final</th><th class="num">Subtotal</th></tr></thead><tbody id="pu-filas"></tbody></table></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px">
+    <div class="nota" id="pu-aviso"></div><div style="font-size:1.1rem">Total: <b id="pu-total"></b></div>
+  </div>
+  <div class="campo" style="margin-top:10px"><label for="pu-notas">Notas al pie (opcional)</label>
+    <textarea id="pu-notas" rows="2" style="font-family:inherit" placeholder="Ej.: Los precios incluyen IVA. Validez 15 días."></textarea></div>
+  <div style="display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap">
+    <button class="btn primary" id="pu-generar">Generar PDF</button>
+    <a class="btn" id="pu-descargar" style="display:none;text-decoration:none" download="materiales_utilizados.pdf">⬇ Descargar</a>
+    <span class="nota" id="pu-msg"></span>
+  </div>
+  <iframe id="pu-visor" style="display:none;width:100%;height:640px;border:1px solid var(--line);border-radius:8px;margin-top:12px;background:#525659"></iframe>
+</div></div>
+
 <div id="toast"></div>
 <script src="/latido.js"></script>
 <script>
@@ -203,13 +247,14 @@ const num = v => {
   const n = parseFloat(t); return isFinite(n) ? n : null;
 };
 
+let obrasLista = [];
 let datos = {items:[], resumen:[], movimientos:[], alias:{}, categorias:[]}, tipo = 'reposicion';
 
-function aplicar(d){ datos = {items:d.items, resumen:d.resumen, movimientos:d.movimientos, alias:d.alias || {}, categorias:d.categorias || []}; pintar(); }
+function aplicar(d){ datos = {items:d.items, resumen:d.resumen, movimientos:d.movimientos, alias:d.alias || {}, categorias:d.categorias || [], recargoPct:d.recargoPct || 0}; pintar(); }
 async function cargar(){
   aplicar(await api('/api/stock'));
   try{
-    const o = await api('/api/obras');
+    const o = await api('/api/obras'); obrasLista = o.obras || [];
     $('f-obra').innerHTML = '<option value="">—</option>' + (o.obras||[]).map(x =>
       `<option value="${esc(x.id)}" data-n="${esc(x.nombre)}">${esc(x.nombre)}</option>`).join('');
   }catch(e){}
@@ -314,14 +359,30 @@ $('b-registrar').onclick = async () => {
 function pintar(){
   if(itemSel) itemSel = datos.items.find(i => i.id === itemSel.id) || null;    // refresca último precio
   pintarForm();
-  $('stock').innerHTML = datos.resumen.length ? `<table><thead><tr><th>Ítem</th><th class="num">Cantidad</th>
+  const valorTotal = datos.resumen.reduce((s, r) => s + (r.cantidad > 0 ? (r.valor || 0) : 0), 0);
+  const nBajos = datos.resumen.filter(r => r.bajo).length;
+  $('stock').innerHTML = datos.resumen.length ? `<div class="resumen-stock">
+      <span>Valor del stock: <b>${plata(valorTotal)}</b></span>
+      <span class="${nBajos ? 'alerta' : ''}">En bajo stock: <b>${nBajos}</b></span></div>
+    <table><thead><tr><th>Ítem</th><th class="num">Cantidad</th>
+    <th class="num" title="Si la cantidad llega a este valor o menos, se marca como bajo stock. Vacío = sin alerta.">Mínimo (alerta)</th>
     <th class="num">Último precio</th><th class="num">Valor</th><th></th></tr></thead><tbody>${
-    datos.resumen.map(r => `<tr><td><b>${esc(r.item)}</b><div class="nota">${esc(r.categoria||'')}</div></td>
-      <td class="num">${cant(r.cantidad)} ${esc(r.unidad)}${r.negativo ? '<span class="tag neg">stock negativo</span>' : ''}</td>
+    datos.resumen.map(r => `<tr class="${r.bajo ? 'bajo' : ''}"><td><b>${esc(r.item)}</b><div class="nota">${esc(r.categoria||'')}</div></td>
+      <td class="num">${cant(r.cantidad)} ${esc(r.unidad)}${r.negativo ? '<span class="tag neg">stock negativo</span>' : ''}
+        ${r.bajo ? '<span class="tag falta">bajo stock</span>' : ''}</td>
+      <td class="num"><input class="minimo" data-item="${esc(r.itemId)}" inputmode="decimal" placeholder="sin alerta"
+        value="${r.minimo == null ? '' : cant(r.minimo)}" aria-label="Stock mínimo de ${esc(r.item)}"></td>
       <td class="num">${plata(r.ultimoPrecio)}</td><td class="num">${plata(r.valor)}</td>
       <td>${r.faltaPrecio ? '<span class="tag falta">falta precio</span>' : ''}</td></tr>`).join('')}</tbody></table>
-    <div class="nota" style="margin-top:6px">Valor = cantidad × último precio de reposición.</div>`
+    <div class="nota" style="margin-top:6px">Valor = cantidad × último precio de reposición. El mínimo es por ítem: al llegar a esa cantidad (o menos) se marca como bajo stock.</div>`
     : '<div class="vacio">Todavía no hay movimientos de stock.</div>';
+  $('stock').querySelectorAll('input.minimo').forEach(inp => inp.onchange = async () => {
+    const txt = inp.value.trim(), v = num(txt);
+    if(txt !== '' && (v == null || v < 0)){ toast('El mínimo tiene que ser un número mayor o igual a cero.'); pintar(); return; }
+    try{ aplicar(await api('/api/stock/minimo', {method:'POST', body: JSON.stringify({itemId: inp.dataset.item, minimo: v})}));
+      toast(v == null ? 'Alerta quitada' : 'Mínimo guardado'); }
+    catch(e){ toast(e.message); pintar(); }
+  });
   pintarMovs();
 }
 function pintarMovs(){
@@ -535,6 +596,81 @@ $('imp-confirmar').onclick = async () => {
     const nu = r.importado.itemsNuevos.length;
     toast(`Compra importada: ${r.importado.movimientos} producto(s)${nu ? ` · ${nu} ítem(s) nuevo(s) en Materiales típicos` : ''}`);
   }catch(e){ toast(e.message); }
+  b.disabled = false;
+};
+
+/* ---------- PDF de materiales utilizados ---------- */
+let lineasPdf = [];
+const redondeo = n => Math.round(n * 100) / 100;
+const finalDe = l => { const b = num(l.base); return b == null ? null : redondeo(b * (1 + (num(l.recargo) || 0) / 100)); };
+async function cargarUtilizados(){
+  const q = new URLSearchParams({obra: $('pu-obra').value, desde: $('pu-desde').value, hasta: $('pu-hasta').value});
+  const r = await api('/api/stock/utilizados?' + q);
+  const rg = $('pu-recargo').value;
+  lineasPdf = r.lineas.map(l => ({...l, incluir: true, base: l.precioBase == null ? '' : String(l.precioBase).replace('.', ','), recargo: rg}));
+  pintarPdf();
+}
+function pintarPdf(){
+  $('pu-filas').innerHTML = lineasPdf.length ? lineasPdf.map((l, i) => {
+    const f = finalDe(l), sub = f == null ? null : redondeo(f * l.cantidad);
+    return `<tr class="${l.incluir ? '' : 'omitida'}" data-i="${i}"><td><input type="checkbox" class="inc" ${l.incluir ? 'checked' : ''} style="width:auto" title="Incluir en el PDF"></td>
+      <td><b>${esc(l.item)}</b><div class="nota">${esc(l.categoria||'')}</div></td>
+      <td class="num">${cant(l.cantidad)} ${esc(l.unidad)}</td>
+      <td class="num ${num(l.base) == null ? 'sinprecio' : ''}"><input class="base" inputmode="decimal" value="${esc(l.base)}" placeholder="falta precio"></td>
+      <td class="num"><input class="rec" inputmode="decimal" value="${esc(l.recargo)}" placeholder="0"></td>
+      <td class="num">${f == null ? '-' : plata(f)}</td><td class="num">${sub == null ? '-' : plata(sub)}</td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="vacio">No hay consumos de stock con ese filtro. Se cargan en "Nuevo movimiento" → Consumo (eligiendo la obra).</td></tr>';
+  $('pu-filas').querySelectorAll('tr[data-i]').forEach(tr => {
+    const l = lineasPdf[tr.dataset.i];
+    tr.querySelector('.inc').onchange = e => { l.incluir = e.target.checked; pintarPdf(); };
+    tr.querySelector('.base').onchange = e => { l.base = e.target.value; pintarPdf(); };
+    tr.querySelector('.rec').onchange = e => { l.recargo = e.target.value; pintarPdf(); };
+  });
+  pintarTotalPdf();
+}
+function pintarTotalPdf(){
+  const inc = lineasPdf.filter(l => l.incluir);
+  let total = 0, sinPrecio = 0;
+  inc.forEach(l => { const f = finalDe(l); if(f == null) sinPrecio++; else total += redondeo(f * l.cantidad); });
+  $('pu-total').textContent = plata(total);
+  $('pu-aviso').innerHTML = sinPrecio ? `<span style="color:var(--danger)">${sinPrecio} línea(s) sin precio: cargalo en "Precio de lista" o saldrán como "a confirmar" y no suman al total.</span>` : '';
+}
+async function abrirPdfu(){
+  $('pu-obra').innerHTML = '<option value="">Todas (sin filtrar por obra)</option>' + obrasLista.map(o =>
+    `<option value="${esc(o.id)}" data-c="${esc(o.cliente||'')}">${esc(o.nombre)}</option>`).join('');
+  $('pu-recargo').value = datos.recargoPct ? String(datos.recargoPct).replace('.', ',') : '';
+  $('pu-visor').style.display = 'none'; $('pu-descargar').style.display = 'none'; $('pu-msg').textContent = '';
+  $('ov-pdfu').classList.add('abierto');
+  try{ await cargarUtilizados(); }catch(e){ toast(e.message); }
+}
+$('b-pdfu').onclick = abrirPdfu;
+$('pu-cerrar').onclick = () => $('ov-pdfu').classList.remove('abierto');
+$('ov-pdfu').addEventListener('mousedown', e => { if(e.target === $('ov-pdfu')) $('ov-pdfu').classList.remove('abierto'); });
+['pu-obra', 'pu-desde', 'pu-hasta'].forEach(id => $(id).addEventListener('change', () => {
+  if(id === 'pu-obra'){ const o = $('pu-obra').selectedOptions[0]; $('pu-cliente').value = o && o.value ? o.dataset.c : ''; }
+  cargarUtilizados().catch(e => toast(e.message));
+}));
+$('pu-recargo').addEventListener('change', () => {          // el recargo general pisa el de todas las líneas
+  lineasPdf.forEach(l => l.recargo = $('pu-recargo').value); pintarPdf();
+});
+$('pu-generar').onclick = async () => {
+  const inc = lineasPdf.filter(l => l.incluir);
+  if(!inc.length){ toast('No hay líneas para incluir en el PDF.'); return; }
+  const o = $('pu-obra').selectedOptions[0], d = $('pu-desde').value, h = $('pu-hasta').value;
+  const fmt = f => f.split('-').reverse().join('/');
+  const periodo = d && h ? `${fmt(d)} al ${fmt(h)}` : d ? `desde el ${fmt(d)}` : h ? `hasta el ${fmt(h)}` : '';
+  const b = $('pu-generar'); b.disabled = true; $('pu-msg').textContent = 'Generando…';
+  try{
+    const r = await fetch('/api/stock/pdf-utilizados', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+      cliente: $('pu-cliente').value.trim(), direccion: $('pu-dir').value.trim(), obra: o && o.value ? o.textContent : '',
+      periodo, notas: $('pu-notas').value, recargoPct: num($('pu-recargo').value) || 0,
+      lineas: inc.map(l => ({item: l.item, unidad: l.unidad, cantidad: l.cantidad, precioBase: num(l.base), recargoPct: num(l.recargo) || 0}))})});
+    if(!r.ok){ const e = await r.json().catch(() => ({})); throw new Error(e.error || 'No se pudo generar el PDF'); }
+    const url = URL.createObjectURL(await r.blob());
+    $('pu-visor').src = url; $('pu-visor').style.display = 'block';
+    $('pu-descargar').href = url; $('pu-descargar').style.display = '';
+    $('pu-msg').textContent = 'Listo.'; datos.recargoPct = num($('pu-recargo').value) || 0;
+  }catch(e){ $('pu-msg').textContent = ''; toast(e.message); }
   b.disabled = false;
 };
 

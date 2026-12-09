@@ -5,6 +5,15 @@ El formato es una línea por cambio, agrupadas por versión.
 
 ## Sin publicar
 
+- **Home más ordenado.** Los botones de la barra superior se reducen a Sincronizar, Historial, Ajustes y Nueva obra.
+  En "Ajustes" quedan la lista de mano de obra, la lista de materiales típicos y la configuración de conexión y
+  empresa. Stock y Estadísticas pasan a ser paneles del home que se tocan para abrir el módulo: Stock muestra el
+  valor del stock, cuántos ítems están en bajo stock y el valor por categoría; Estadísticas muestra el promedio
+  de $/hora y un gráfico de barras por obra.
+- **Stock: alerta de bajo stock por ítem.** Cada ítem tiene su propio mínimo (columna "Mínimo (alerta)"); al llegar
+  a esa cantidad o menos se marca como bajo stock. Vacío = sin alerta.
+- **Stock: PDF de materiales utilizados.** Detalle para el cliente con los consumos de stock (filtrables por obra y
+  fechas), con precio de lista editable y un recargo (general y por línea). El cliente ve sólo el precio final.
 - **Materiales típicos: ventana para agregar y editar ítems.** "Agregar ítem" abre una ventana con nombre, categoría
   (se elige de la lista o se crea una nueva ahí mismo), unidad de medida, precio estimado y link de referencia, y
   guarda al aceptar. Cada fila tiene un botón ✎ para editar el ítem en la misma ventana. Las categorías propias ya

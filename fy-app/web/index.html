@@ -72,6 +72,34 @@ main{max-width:1360px;margin:0 auto;padding:26px 22px 60px;display:grid;
 .chart-barras .barra.actual{background:var(--green-soft);border:1px dashed var(--green)}
 .chart-barras .mes{font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* ---------- menú de ajustes ---------- */
+.menu-aj{position:relative}
+.menu-aj .lista-aj{display:none;position:absolute;right:0;top:calc(100% + 6px);z-index:45;min-width:250px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:6px;
+  box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu-aj.abierto .lista-aj{display:block}
+.lista-aj button{display:block;width:100%;text-align:left;background:transparent;border:none;color:var(--ink);
+  padding:9px 11px;border-radius:7px;font-size:.84rem}
+.lista-aj button:hover{background:var(--slate-soft)}
+.lista-aj button small{display:block;color:var(--muted);font-size:.72rem;margin-top:1px}
+.lista-aj hr{border:none;border-top:1px solid var(--line);margin:5px 0}
+
+/* ---------- paneles que abren un módulo ---------- */
+.panel.clic{cursor:pointer;transition:border-color .12s}
+.panel.clic:hover,.panel.clic:focus-visible{border-color:var(--copper);outline:none}
+.panel.clic h2{display:flex;justify-content:space-between;align-items:center}
+.panel.clic h2 .ir{color:var(--muted);font-weight:400;font-size:.9rem}
+.panel .grande{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.5rem;line-height:1.1}
+.panel .sub-g{font-size:.72rem;color:var(--muted);margin-top:2px}
+.bajos-lista{margin-top:8px;font-size:.76rem;color:var(--muted)}
+.bajos-lista div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.bajos-lista b{color:var(--danger);font-weight:600;white-space:nowrap}
+.hbars{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:5px}
+.hbar{display:grid;grid-template-columns:86px 1fr;gap:7px;align-items:center;font-size:.68rem;color:var(--muted)}
+.hbar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbar i{display:block;height:8px;border-radius:3px;background:var(--amber);min-width:2px}
+.chart-barras .barra.prov{background:var(--copper-soft);border:1px dashed var(--copper)}
+.chart-barras .barra.est{background:var(--copper)}
 .actividad .fila{display:flex;justify-content:space-between;gap:10px;font-size:.8rem;
   padding:5px 0;border-top:1px solid var(--line)}
 .actividad .fila:first-of-type{border-top:none}
@@ -184,12 +212,16 @@ main{max-width:1360px;margin:0 auto;padding:26px 22px 60px;display:grid;
   <div class="spacer"></div>
   <div id="sync-estado"><span class="punto" id="sync-punto"></span><span id="sync-texto">Sin configurar</span></div>
   <button class="btn ghost" id="b-sync">Sincronizar</button>
-  <button class="btn ghost" onclick="location.href='/precios.html'">Valor de Mano de obra</button>
-  <button class="btn ghost" onclick="location.href='/materiales_catalogo.html'">Materiales típicos</button>
-  <button class="btn ghost" onclick="location.href='/stock.html'">Movimiento de stock</button>
-  <button class="btn ghost" onclick="location.href='/estadisticas.html'">Estadísticas de obras</button>
   <button class="btn ghost" id="b-historial">Historial</button>
-  <button class="btn ghost" id="b-config">Configuración</button>
+  <div class="menu-aj" id="menu-aj">
+    <button class="btn ghost" id="b-ajustes" aria-haspopup="true" aria-expanded="false">⚙ Ajustes ▾</button>
+    <div class="lista-aj" role="menu">
+      <button role="menuitem" onclick="location.href='/precios.html'">Lista de mano de obra<small>Valores por trabajo para presupuestar</small></button>
+      <button role="menuitem" onclick="location.href='/materiales_catalogo.html'">Lista de materiales típicos<small>Ítems, unidades, precios y links</small></button>
+      <hr>
+      <button role="menuitem" id="b-config">Conexión y empresa<small>Usuario, repositorio, logo y marca de agua</small></button>
+    </div>
+  </div>
   <button class="btn primary" id="b-nueva">Nueva obra</button>
 </header>
 
@@ -230,6 +262,14 @@ main{max-width:1360px;margin:0 auto;padding:26px 22px 60px;display:grid;
   </div>
 
   <aside class="panel-lateral">
+    <div class="panel clic" id="p-stock" role="link" tabindex="0" title="Abrir Stock">
+      <h2>Stock <span class="ir">›</span></h2>
+      <div id="stock-cuerpo"><div class="sub-g">Cargando…</div></div>
+    </div>
+    <div class="panel clic" id="p-estad" role="link" tabindex="0" title="Abrir Estadísticas de obras">
+      <h2>Estadísticas de obras <span class="ir">›</span></h2>
+      <div id="estad-cuerpo"><div class="sub-g">Cargando…</div></div>
+    </div>
     <div class="panel actividad" id="actividad" style="display:none">
       <h2>Actividad reciente</h2>
       <div id="actividad-lista"></div>
@@ -396,7 +436,7 @@ async function sincronizar(){
   pintarSync('trabajando');
   try{
     const r = await api('/api/sync/bajar', {method:'POST', body:'{}'});
-    await cargarObras();
+    await cargarObras(); cargarPaneles();
     pintarSync('ok', `Al día · ${r.enRepo} en el repositorio`);
     if(!r.carpetaCreada)
       toast('Conectado, pero en el repositorio todavía no hay ninguna obra subida');
@@ -502,6 +542,47 @@ function pintarChartGanancia(hoy){
     </div>`;
   }).join('');
 }
+/* ---------------- paneles de Stock y Estadísticas ---------------- */
+async function cargarPaneles(){
+  try{ pintarStock(await api('/api/stock/kpis')); }
+  catch(e){ $('stock-cuerpo').innerHTML = '<div class="sub-g">No se pudo leer el stock.</div>'; }
+  try{ pintarEstad(await api('/api/estadisticas')); }
+  catch(e){ $('estad-cuerpo').innerHTML = '<div class="sub-g">No se pudieron leer las estadísticas.</div>'; }
+}
+function pintarStock(k){
+  if(!k.itemsConStock && !k.bajoStock){
+    $('stock-cuerpo').innerHTML = '<div class="sub-g">Todavía no hay stock cargado. Tocá para registrar un movimiento.</div>'; return;
+  }
+  const maxCat = Math.max(1, ...k.porCategoria.map(c => c.valor));
+  $('stock-cuerpo').innerHTML = `<div class="grande">${plata(k.valorTotal)}</div>
+    <div class="sub-g">valor del stock · ${k.itemsConStock} ítem(s)${k.faltaPrecio ? ` · <span style="color:var(--danger)">${k.faltaPrecio} sin precio</span>` : ''}</div>
+    <div class="stat-lista" style="margin-top:8px"><div class="fila"><span>En bajo stock</span>
+      <span class="n" style="color:${k.bajoStock ? 'var(--danger)' : 'var(--green)'}">${k.bajoStock}</span></div></div>
+    ${k.bajos.length ? `<div class="bajos-lista">${k.bajos.slice(0,3).map(b => `<div><span>${esc(b.item)}</span>
+      <b>${b.cantidad.toLocaleString('es-AR',{maximumFractionDigits:2})} / mín. ${b.minimo.toLocaleString('es-AR',{maximumFractionDigits:2})} ${esc(b.unidad)}</b></div>`).join('')}
+      ${k.bajoStock > 3 ? `<div><span>y ${k.bajoStock - 3} más…</span></div>` : ''}</div>` : ''}
+    ${k.porCategoria.length ? `<div class="hbars">${k.porCategoria.slice(0,4).map(c => `<div class="hbar" title="${esc(c.categoria)}: ${plata(c.valor)}">
+      <span>${esc(c.categoria)}</span><i style="width:${Math.max(3, Math.round(c.valor / maxCat * 100))}%"></i></div>`).join('')}</div>` : ''}`;
+}
+function pintarEstad(e){
+  const obrasE = e.obras.filter(o => o.pesosPorHora != null);
+  if(!obrasE.length){
+    $('estad-cuerpo').innerHTML = '<div class="sub-g">Todavía no hay obras con jornadas cargadas. Se cargan en cada obra, en "Jornadas y gastos".</div>'; return;
+  }
+  const lista = obrasE.slice().sort((a, b) => (b.pagada - a.pagada) || b.pesosPorHora - a.pesosPorHora).slice(0, 7);
+  const max = Math.max(1, ...lista.map(o => Math.max(0, o.pesosPorHora)));
+  $('estad-cuerpo').innerHTML = `<div class="grande">${e.promedioPagadas == null ? '—' : plata(e.promedioPagadas)}<span style="font-size:.8rem;font-weight:500;color:var(--muted)"> /h</span></div>
+    <div class="sub-g">promedio de ${e.nPagadas} obra(s) pagada(s) · (cobrado − gastos) ÷ horas</div>
+    <div class="chart-barras" style="height:80px">${lista.map(o => `<div class="col">
+      <div class="barra ${o.pagada ? 'est' : 'prov'}" style="height:${Math.max(3, Math.round(Math.max(0, o.pesosPorHora) / max * 100))}%"
+        title="${esc(o.nombre)}: ${plata(o.pesosPorHora)} / h${o.pagada ? '' : ' (provisorio)'}"></div>
+      <div class="mes">${esc((o.nombre||'').slice(0, 6))}</div></div>`).join('')}</div>`;
+}
+['p-stock','p-estad'].forEach(id => {
+  const ir = () => location.href = id === 'p-stock' ? '/stock.html' : '/estadisticas.html';
+  $(id).addEventListener('click', ir);
+  $(id).addEventListener('keydown', ev => { if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); ir(); } });
+});
 function pintarActividad(){
   const items = obras.map(o => o.ultimaActividad ? {...o.ultimaActividad, obraNombre:o.nombre} : null)
     .filter(Boolean).sort((a,b) => (b.el||0) - (a.el||0)).slice(0, 8);
@@ -676,12 +757,17 @@ $('h-cerrar').onclick = () => cerrar('ov-historial');
 function abrir(id){ $(id).classList.add('abierto'); }
 function cerrar(id){ $(id).classList.remove('abierto'); }
 
-$('b-config').onclick = abrirConfig;
+$('b-config').onclick = () => { cerrarMenuAj(); abrirConfig(); };
+function cerrarMenuAj(){ $('menu-aj').classList.remove('abierto'); $('b-ajustes').setAttribute('aria-expanded', 'false'); }
+$('b-ajustes').onclick = ev => { ev.stopPropagation();
+  const ab = $('menu-aj').classList.toggle('abierto'); $('b-ajustes').setAttribute('aria-expanded', String(ab)); };
+document.addEventListener('click', ev => { if(!ev.target.closest('#menu-aj')) cerrarMenuAj(); });
 $('c-cerrar').onclick = () => cerrar('ov-config');
 $('n-cerrar').onclick = () => cerrar('ov-nueva');
 $('b-sync').onclick = sincronizar;
 ['f-buscar','f-estado','f-etapa'].forEach(id => $(id).addEventListener('input', render));
 document.addEventListener('keydown', e => {
+  if(e.key==='Escape') cerrarMenuAj();
   if(e.key==='Escape') document.querySelectorAll('.overlay.abierto')
     .forEach(o=>o.classList.remove('abierto'));
 });
@@ -689,7 +775,7 @@ document.querySelectorAll('.overlay').forEach(o =>
   o.addEventListener('click', e => { if(e.target===o) o.classList.remove('abierto'); }));
 
 (async function inicio(){
-  try{ await cargarEstado(); await cargarObras(); }
+  try{ await cargarEstado(); await cargarObras(); cargarPaneles(); }
   catch(e){ toast('No se pudo conectar con FY Manager. ¿Se cerró la ventana negra?'); }
 })();
 </script>

@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import (almacen, automatizaciones as aut_mod, config as cfgmod, jornadas as jor_mod, contrato as C, canalizacion as canal_mod, extraccion, github as gh,
-               materiales as mat_mod, pdf_automatizacion, pdf_informe, pdf_materiales, pdf_presupuesto, pdf_routeo, pdf_tablero,
+               materiales as mat_mod, pdf_automatizacion, pdf_informe, pdf_materiales, pdf_presupuesto, pdf_routeo, pdf_tablero, pdf_utilizados,
                precios as precios_mod, presupuesto as pres_mod, red as red_mod, stock as stock_mod, sync, tablero as tablero_mod,
                vinculos)
 
@@ -248,6 +248,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(mat_mod.leer())
         if ruta == "/api/stock":
             return self._json(stock_mod.payload())
+        if ruta == "/api/stock/kpis":
+            return self._json(stock_mod.kpis())
+        if ruta == "/api/stock/utilizados":
+            qs = parse_qs(urlparse(self.path).query)
+            g = lambda k: (qs.get(k) or [""])[0]
+            datos = stock_mod.leer()
+            return self._json({"lineas": stock_mod.utilizados(datos, g("obra"), g("desde"), g("hasta")),
+                               "recargoPct": datos.get("recargoPct") or 0})
         if ruta == "/api/estadisticas":
             return self._json(self._estadisticas())
         if len(partes) == 4 and partes[:2] == ["api", "obras"] and partes[3] == "jornadas":
@@ -390,6 +398,35 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(precios_mod.guardar(cuerpo))
         if ruta == "/api/materiales":
             return self._json(mat_mod.guardar(cuerpo))
+        if ruta == "/api/stock/minimo":
+            datos = stock_mod.leer()
+            try:
+                stock_mod.fijar_minimo(datos, cuerpo.get("itemId"), cuerpo.get("minimo"))
+            except ValueError as e:
+                return self._error(str(e))
+            stock_mod.guardar(datos)
+            return self._json({"ok": True, **stock_mod.payload(datos)})
+        if ruta == "/api/stock/pdf-utilizados":
+            lineas = cuerpo.get("lineas") or []
+            if not lineas:
+                return self._error("No hay materiales para el PDF.")
+            datos = stock_mod.leer()
+            try:
+                datos["recargoPct"] = float(cuerpo.get("recargoPct") or 0)
+            except (TypeError, ValueError):
+                datos["recargoPct"] = 0
+            stock_mod.guardar(datos)
+            try:
+                pdf = pdf_utilizados.generar(cuerpo)
+            except Exception as e:
+                return self._error(f"No pude generar el PDF: {e}", 500)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(len(pdf)))
+            self.send_header("Content-Disposition", 'inline; filename="materiales_utilizados.pdf"')
+            self.end_headers()
+            self.wfile.write(pdf)
+            return
         if ruta == "/api/stock/importar":
             datos = stock_mod.leer()
             try:

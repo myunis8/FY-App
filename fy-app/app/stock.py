@@ -43,6 +43,8 @@ def leer() -> dict:
         return {"movimientos": []}
     datos.setdefault("movimientos", [])
     datos.setdefault("alias", {})          # nombre de producto de una compra -> id del ítem (se aprende al importar)
+    datos.setdefault("minimos", {})        # id del ítem -> stock mínimo (alerta de "bajo stock"); sin clave = sin alerta
+    datos.setdefault("recargoPct", 0)      # último recargo usado en el PDF de materiales utilizados
     return datos
 
 
@@ -171,6 +173,7 @@ def listado(datos: dict) -> list[dict]:
 def resumen(datos: dict) -> list[dict]:
     """Stock actual por ítem (sólo los que tuvieron algún movimiento)."""
     movs = datos["movimientos"]
+    minimos = datos.get("minimos") or {}
     catalogo = {i["id"]: i for i in mat_mod.leer().get("items") or []}
     por_item: dict[str, dict] = {}
     for m in movs:
@@ -179,6 +182,11 @@ def resumen(datos: dict) -> list[dict]:
                                               "ultimaFecha": ""})
         f["cantidad"] += m["cantidad"] if m["tipo"] == "reposicion" else -m["cantidad"]
         f["ultimaFecha"] = max(f["ultimaFecha"], m.get("fecha") or "")
+    for iid in minimos:                           # un ítem con alerta configurada aparece aunque no tenga movimientos
+        cat = catalogo.get(iid)
+        if cat and iid not in por_item:
+            por_item[iid] = {"itemId": iid, "item": cat["item"], "unidad": cat.get("unidad") or "u",
+                             "cantidad": 0.0, "ultimaFecha": ""}
     out = []
     for iid, f in por_item.items():
         cat = catalogo.get(iid)
@@ -186,6 +194,8 @@ def resumen(datos: dict) -> list[dict]:
             f["item"], f["unidad"] = cat["item"], cat.get("unidad") or f["unidad"]
             f["categoria"] = cat.get("categoria")
         f["cantidad"] = round(f["cantidad"], 4)
+        f["minimo"] = minimos.get(iid)
+        f["bajo"] = f["minimo"] is not None and f["cantidad"] <= f["minimo"]
         f["ultimoPrecio"] = ultimo_precio(movs, iid)
         f["valor"] = round(f["cantidad"] * f["ultimoPrecio"], 2) if f["ultimoPrecio"] is not None else None
         f["faltaPrecio"] = f["ultimoPrecio"] is None and f["cantidad"] > 0
@@ -204,7 +214,85 @@ def payload(datos: dict | None = None) -> dict:
         items.append({"id": i["id"], "item": i["item"], "unidad": i.get("unidad") or "u",
                       "categoria": i.get("categoria"), "ultimoPrecio": ultimo_precio(movs, i["id"])})
     return {"items": items, "resumen": resumen(datos), "movimientos": listado(datos),
-            "alias": datos.get("alias") or {}, "categorias": mat_mod.CATEGORIAS}
+            "alias": datos.get("alias") or {}, "categorias": mat_mod.CATEGORIAS,
+            "recargoPct": datos.get("recargoPct") or 0}
+
+
+def fijar_minimo(datos: dict, item_id: str, minimo) -> None:
+    """Stock mínimo de un ítem: por debajo (o igual) se marca "bajo stock".
+    Vacío = sin alerta para ese ítem."""
+    if not any(i.get("id") == item_id for i in mat_mod.leer().get("items") or []):
+        raise ValueError("Ese ítem no está en la lista de materiales.")
+    v = _num(minimo)
+    if v is not None and v < 0:
+        raise ValueError("El mínimo no puede ser negativo.")
+    if v is None:
+        datos.setdefault("minimos", {}).pop(item_id, None)
+    else:
+        datos.setdefault("minimos", {})[item_id] = v
+
+
+def kpis(datos: dict | None = None) -> dict:
+    """Lo que muestra el home: valor del stock, ítems en bajo stock y el valor por
+    categoría. El valor suma sólo los ítems con stock positivo y precio conocido;
+    los que no tienen precio se cuentan aparte (nunca se esconden)."""
+    datos = datos if datos is not None else leer()
+    filas = resumen(datos)
+    con_stock = [f for f in filas if f["cantidad"] > 0]
+    por_cat: dict[str, float] = {}
+    for f in con_stock:
+        if f["valor"]:
+            por_cat[f.get("categoria") or "Otros"] = por_cat.get(f.get("categoria") or "Otros", 0.0) + f["valor"]
+    bajos = sorted((f for f in filas if f["bajo"]), key=lambda f: (f["cantidad"] - (f["minimo"] or 0), f["item"] or ""))
+    return {
+        "valorTotal": round(sum(f["valor"] or 0 for f in con_stock), 2),
+        "itemsConStock": len(con_stock),
+        "faltaPrecio": sum(1 for f in con_stock if f["faltaPrecio"]),
+        "bajoStock": len(bajos),
+        "bajos": [{"item": f["item"], "unidad": f["unidad"], "cantidad": f["cantidad"], "minimo": f["minimo"]}
+                  for f in bajos[:5]],
+        "porCategoria": sorted(({"categoria": c, "valor": round(v, 2)} for c, v in por_cat.items()),
+                               key=lambda x: -x["valor"]),
+    }
+
+
+def utilizados(datos: dict, obra_id: str = "", desde: str = "", hasta: str = "") -> list[dict]:
+    """Consumos agrupados por ítem, para el detalle de materiales utilizados que
+    se le entrega al cliente. Filtra por obra (si se pide) y por rango de fechas.
+    El precio base es el promedio ponderado del precio con que se valuó cada
+    consumo (el último de reposición); si algún consumo no tiene precio queda
+    marcado en `faltaPrecio` y el precio base de esa línea sólo cuenta los que sí."""
+    movs = {m["id"]: m for m in listado(datos)}
+    catalogo = {i["id"]: i for i in mat_mod.leer().get("items") or []}
+    por_item: dict[str, dict] = {}
+    for m in movs.values():
+        if m["tipo"] != "consumo":
+            continue
+        if obra_id and m.get("obraId") != obra_id:
+            continue
+        f = m.get("fecha") or ""
+        if (desde and f < desde) or (hasta and f > hasta):
+            continue
+        l = por_item.setdefault(m["itemId"], {"itemId": m["itemId"], "item": m.get("item"), "unidad": m.get("unidad") or "u",
+                                              "categoria": None, "cantidad": 0.0, "_valor": 0.0, "_cant_precio": 0.0,
+                                              "faltaPrecio": False})
+        l["cantidad"] += m["cantidad"]
+        if m.get("precioEfectivo") is not None:
+            l["_valor"] += m["cantidad"] * m["precioEfectivo"]
+            l["_cant_precio"] += m["cantidad"]
+        else:
+            l["faltaPrecio"] = True
+    out = []
+    for iid, l in por_item.items():
+        cat = catalogo.get(iid)
+        if cat:
+            l["item"], l["unidad"], l["categoria"] = cat["item"], cat.get("unidad") or l["unidad"], cat.get("categoria")
+        l["cantidad"] = round(l["cantidad"], 4)
+        l["precioBase"] = round(l["_valor"] / l["_cant_precio"], 2) if l["_cant_precio"] else None
+        del l["_valor"], l["_cant_precio"]
+        out.append(l)
+    out.sort(key=lambda l: ((l.get("categoria") or "~"), (l.get("item") or "").lower()))
+    return out
 
 
 # -------------------------------------------------- otros dispositivos (celular)
