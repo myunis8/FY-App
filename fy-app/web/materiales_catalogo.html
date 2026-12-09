@@ -57,6 +57,18 @@ td.precio input{text-align:right;font-family:'IBM Plex Mono',monospace;font-weig
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy-deep);
   color:#fff;padding:10px 17px;border-radius:var(--radius);font-size:.82rem;display:none}
 .ayuda{color:var(--muted);font-size:.8rem;line-height:1.5;margin:0 0 16px}
+.ov{position:fixed;inset:0;background:rgba(5,9,14,.7);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.ov.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:100%;max-width:460px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dlg h2{font-family:'Space Grotesk',sans-serif;font-size:1.02rem;margin:0 0 14px}
+.dlg label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;margin:12px 0 4px}
+.dlg input,.dlg select{width:100%;padding:9px 10px;border-radius:8px;font-size:.9rem}
+.dlg input:focus,.dlg select:focus{outline:none;border-color:var(--copper)}
+.dlg .fila2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dlg .pie{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
+.dlg .err{color:var(--danger);font-size:.78rem;min-height:1em;margin-top:10px}
+.dlg .hint{font-size:.72rem;color:var(--muted);margin-top:3px}
+.acc .ed{color:var(--muted);font-size:.9rem}
 </style>
 </head>
 <body>
@@ -87,6 +99,27 @@ td.precio input{text-align:right;font-family:'IBM Plex Mono',monospace;font-weig
     <th style="width:8%;text-align:center">Orden</th><th class="acc"></th>
   </tr></thead><tbody id="cuerpo"></tbody></table>
 </main>
+<div class="ov" id="ov-item"><div class="dlg">
+  <h2 id="d-titulo">Agregar ítem</h2>
+  <label for="d-nombre">Nombre</label>
+  <input id="d-nombre" placeholder="Ej.: Cinta aisladora 20 m" autocomplete="off">
+  <label for="d-cat">Categoría</label>
+  <select id="d-cat"></select>
+  <input id="d-cat-nueva" placeholder="Nombre de la categoría nueva" style="display:none;margin-top:6px" autocomplete="off">
+  <div class="fila2">
+    <div><label for="d-unidad">Unidad de medida</label>
+      <input id="d-unidad" list="d-unidades" placeholder="u, m, rollo…" autocomplete="off">
+      <datalist id="d-unidades"><option>u</option><option>m</option><option>rollo</option><option>caja</option>
+        <option>par</option><option>kg</option><option>jgo</option><option>m²</option></datalist></div>
+    <div><label for="d-precio">Precio estimado ($)</label>
+      <input id="d-precio" type="number" step="1" min="0" placeholder="opcional"></div>
+  </div>
+  <label for="d-link">Link de referencia</label>
+  <input id="d-link" placeholder="https://… (opcional)" autocomplete="off">
+  <div class="err" id="d-err"></div>
+  <div class="pie"><button class="btn ghost" id="d-cancelar" style="color:var(--ink);border-color:var(--line)">Cancelar</button>
+    <button class="btn primary" id="d-ok">Agregar</button></div>
+</div></div>
 <div id="toast"></div>
 <script src="/latido.js"></script>
 <script>
@@ -138,12 +171,10 @@ function pintar(){
   }
   $('cuerpo').innerHTML = cats.map(cat => {
     const arr = itemsDeCategoria(cat).filter(i => visibles().includes(i));
-    const esDesconocida = !CATEGORIAS.includes(cat);
-    return `<tr class="grupo"><td colspan="7">${esc(cat)} · ${arr.length}
-        ${esDesconocida?'<span class="tag-warn" title="No es una categoría de la lista fija -- reasigná cada ítem a una válida">SIN CATALOGAR</span>':''}</td></tr>` +
+    return `<tr class="grupo"><td colspan="7">${esc(cat)} · ${arr.length}</td></tr>` +
       arr.map((i, idx) => {
         const dup = conteoNombres[(i.item||'').trim().toLowerCase()] > 1;
-        const opciones = esDesconocida ? [cat, ...CATEGORIAS] : CATEGORIAS;
+        const opciones = todasLasCategorias();
         return `<tr data-id="${i.id}">
         <td><input data-c="item" value="${esc(i.item)}">
           ${dup?'<span class="tag-warn" title="Otro ítem tiene el mismo nombre -- puede ser un duplicado">POSIBLE DUPLICADO</span>':''}</td>
@@ -158,7 +189,7 @@ function pintar(){
           <button data-subir="${i.id}" ${idx===0?'disabled':''} title="Subir">▲</button>
           <button data-bajar="${i.id}" ${idx===arr.length-1?'disabled':''} title="Bajar">▼</button>
         </td>
-        <td class="acc"><button data-borrar="${i.id}" title="Borrar">×</button></td>
+        <td class="acc"><button class="ed" data-editar="${i.id}" title="Editar en una ventana">✎</button><button data-borrar="${i.id}" title="Borrar">×</button></td>
       </tr>`;}).join('');
   }).join('') || '<tr><td colspan="7" style="color:var(--muted);padding:18px">Nada coincide.</td></tr>';
 
@@ -173,6 +204,8 @@ function pintar(){
       pintar();
     }
   });
+  $('cuerpo').querySelectorAll('[data-editar]').forEach(n => n.onclick = () =>
+    abrirDialogo(lista.items.find(x => x.id === n.dataset.editar)));
   $('cuerpo').querySelectorAll('[data-borrar]').forEach(n => n.onclick = () => {
     if(!confirm('¿Borrar este ítem del catálogo? Ya no se va a poder elegir en ninguna obra nueva.')) return;
     lista.items = lista.items.filter(x=>x.id!==n.dataset.borrar);
@@ -195,23 +228,71 @@ function actualizarTotalizador(){
   $('h-sub').textContent = `${lista.items.length} ítems · ${conPrecio} con precio estimado` +
     (lista.actualizadoEl ? ` · actualizado ${new Date(lista.actualizadoEl).toLocaleDateString('es-AR')}` : '');
 }
-$('b-agregar').onclick = () => {
-  let cat = $('f-cat').value;
-  if(!cat || !CATEGORIAS.includes(cat)){
-    const elegida = prompt('¿En qué categoría va? Elegí una:\n' + CATEGORIAS.join(', '), CATEGORIAS[0]);
-    if(!elegida) return;
-    const match = CATEGORIAS.find(c => c.toLowerCase() === elegida.trim().toLowerCase());
-    if(!match){ toast(`"${elegida.trim()}" no es una categoría válida — se usó "Otros".`); }
-    cat = match || 'Otros';
-  }
-  lista.items.push({id:'mt_'+Date.now().toString(36), categoria:cat,
-                    item:'Ítem nuevo', unidad:'u', precioEstimado:null, link:'',
-                    orden:itemsDeCategoria(cat).length});
-  pintar();
-  const filas = $('cuerpo').querySelectorAll('tr[data-id] input[data-c="item"]');
-  filas[filas.length-1]?.focus();
-  toast(`Agregado en "${cat}" — editá el nombre, y no te olvides de Guardar.`);
+// ---- ventana de alta / edición de un ítem
+let editando = null;           // ítem que se está editando (null = alta)
+const NUEVA = '__nueva__';
+function abrirDialogo(it){
+  editando = it || null;
+  $('d-titulo').textContent = it ? 'Editar ítem' : 'Agregar ítem';
+  $('d-ok').textContent = it ? 'Guardar cambios' : 'Agregar';
+  const cats = todasLasCategorias();
+  $('d-cat').innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')
+    + `<option value="${NUEVA}">＋ Nueva categoría…</option>`;
+  const actual = it ? (it.categoria || 'Otros') : $('f-cat').value;
+  $('d-cat').value = cats.includes(actual) ? actual : cats[0];
+  $('d-cat-nueva').style.display = 'none'; $('d-cat-nueva').value = '';
+  $('d-nombre').value = it ? (it.item || '') : '';
+  $('d-unidad').value = it ? (it.unidad || 'u') : 'u';
+  $('d-precio').value = it && it.precioEstimado ? it.precioEstimado : '';
+  $('d-link').value = it ? (it.link || '') : '';
+  $('d-err').textContent = '';
+  $('ov-item').classList.add('on');
+  $('d-nombre').focus(); $('d-nombre').select();
+}
+function cerrarDialogo(){ $('ov-item').classList.remove('on'); editando = null; }
+$('d-cat').onchange = () => {
+  const nueva = $('d-cat').value === NUEVA;
+  $('d-cat-nueva').style.display = nueva ? '' : 'none';
+  if(nueva) $('d-cat-nueva').focus();
 };
+async function aceptarDialogo(){
+  const err = m => { $('d-err').textContent = m; };
+  const nombre = $('d-nombre').value.trim();
+  if(!nombre) return err('Escribí el nombre del ítem.');
+  let cat = $('d-cat').value;
+  if(cat === NUEVA){
+    const nueva = $('d-cat-nueva').value.trim();
+    if(!nueva) return err('Escribí el nombre de la categoría nueva.');
+    cat = todasLasCategorias().find(c => c.toLowerCase() === nueva.toLowerCase()) || nueva;
+  }
+  const precioTxt = $('d-precio').value.trim();
+  const precio = precioTxt === '' ? null : parseFloat(precioTxt);
+  if(precio !== null && (isNaN(precio) || precio < 0)) return err('El precio tiene que ser un número positivo.');
+  const dato = {item:nombre, categoria:cat, unidad:$('d-unidad').value.trim() || 'u',
+                precioEstimado:precio, link:$('d-link').value.trim()};
+  if(editando){
+    const cambioCat = (editando.categoria || 'Otros') !== cat;
+    Object.assign(editando, dato);
+    if(cambioCat) editando.orden = itemsDeCategoria(cat).length;
+  } else {
+    lista.items.push({id:'mt_'+Date.now().toString(36), ...dato, orden:itemsDeCategoria(cat).length});
+  }
+  try{
+    lista = await api('/api/materiales',{method:'POST',body:JSON.stringify(lista)});
+  }catch(e){ return err(e.message); }
+  const eraAlta = !editando;
+  cerrarDialogo();
+  actualizarSelectorCategorias(); pintar();
+  toast(eraAlta ? `"${nombre}" agregado en ${cat}` : 'Cambios guardados');
+}
+$('b-agregar').onclick = () => abrirDialogo(null);
+$('d-ok').onclick = aceptarDialogo;
+$('d-cancelar').onclick = cerrarDialogo;
+$('ov-item').addEventListener('mousedown', e => { if(e.target === $('ov-item')) cerrarDialogo(); });
+$('ov-item').addEventListener('keydown', e => {
+  if(e.key === 'Escape') cerrarDialogo();
+  else if(e.key === 'Enter' && e.target.tagName !== 'SELECT') aceptarDialogo();
+});
 $('b-ajustar').onclick = () => {
   const p = parseFloat($('i-ajuste').value);
   if(!p){ toast('Poné un porcentaje.'); return; }

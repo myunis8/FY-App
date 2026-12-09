@@ -5,6 +5,10 @@ El formato es una línea por cambio, agrupadas por versión.
 
 ## Sin publicar
 
+- **Materiales típicos: ventana para agregar y editar ítems.** "Agregar ítem" abre una ventana con nombre, categoría
+  (se elige de la lista o se crea una nueva ahí mismo), unidad de medida, precio estimado y link de referencia, y
+  guarda al aceptar. Cada fila tiene un botón ✎ para editar el ítem en la misma ventana. Las categorías propias ya
+  no figuran como "sin catalogar".
 - **Stock propio: "Importar compra".** Botón en el menú de movimiento: se pega el texto que arma un artifact
   mediador (JSON `fy-compra`, con un prompt para armarlo que se copia desde el mismo botón) y se cargan de una vez
   todos los productos de la compra como reposiciones, cada uno con su precio unitario. Antes de importar hay una
