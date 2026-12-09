@@ -390,6 +390,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(precios_mod.guardar(cuerpo))
         if ruta == "/api/materiales":
             return self._json(mat_mod.guardar(cuerpo))
+        if ruta == "/api/stock/importar":
+            datos = stock_mod.leer()
+            try:
+                r = stock_mod.importar_compra(datos, cuerpo, cfg.get("usuario", ""))
+            except ValueError as e:
+                return self._error(str(e))
+            stock_mod.guardar(datos)
+            return self._json({"ok": True, "importado": r, **stock_mod.payload(datos)})
         if ruta == "/api/stock/movimientos" or (len(partes) == 4 and partes[:3] == ["api", "stock", "movimientos"]):
             datos = stock_mod.leer()
             try:

@@ -3,6 +3,16 @@
 El formato es una línea por cambio, agrupadas por versión.
 `contrato` indica la versión del esquema de `obra.json`.
 
+## Sin publicar
+
+- **Stock propio: "Importar compra".** Botón en el menú de movimiento: se pega el texto que arma un artifact
+  mediador (JSON `fy-compra`, con un prompt para armarlo que se copia desde el mismo botón) y se cargan de una vez
+  todos los productos de la compra como reposiciones, cada uno con su precio unitario. Antes de importar hay una
+  tabla para revisar y corregir cantidad, precio y a qué ítem de Materiales típicos corresponde (se reconoce solo
+  por nombre; también se puede crear el ítem nuevo o omitir la línea), con el total para comparar con la factura y
+  aviso si la unidad de la compra no es la del stock. Se recuerda la equivalencia de nombres (`alias` en
+  `stock.json`) para la próxima compra, y una misma compra no se puede importar dos veces.
+
 ## 1.15.0 — Jornadas y gastos, estadística por hora, rollos usados, FY Manager Lite 1.1.1
 
 `contrato`: sin cambios incompatibles; `obra.json` suma las claves opcionales `jornadas` y `rollosUsados`

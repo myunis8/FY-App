@@ -42,6 +42,7 @@ def leer() -> dict:
     except (OSError, json.JSONDecodeError):
         return {"movimientos": []}
     datos.setdefault("movimientos", [])
+    datos.setdefault("alias", {})          # nombre de producto de una compra -> id del ítem (se aprende al importar)
     return datos
 
 
@@ -202,7 +203,8 @@ def payload(datos: dict | None = None) -> dict:
     for i in sorted(mat_mod.leer().get("items") or [], key=lambda i: (i.get("categoria") or "", i.get("item") or "")):
         items.append({"id": i["id"], "item": i["item"], "unidad": i.get("unidad") or "u",
                       "categoria": i.get("categoria"), "ultimoPrecio": ultimo_precio(movs, i["id"])})
-    return {"items": items, "resumen": resumen(datos), "movimientos": listado(datos)}
+    return {"items": items, "resumen": resumen(datos), "movimientos": listado(datos),
+            "alias": datos.get("alias") or {}, "categorias": mat_mod.CATEGORIAS}
 
 
 # -------------------------------------------------- otros dispositivos (celular)
@@ -244,3 +246,84 @@ def estado_publico(datos: dict | None = None) -> dict:
     catalogo = [{"id": i["id"], "item": i["item"], "unidad": i.get("unidad") or "u", "categoria": i.get("categoria")}
                 for i in sorted(mat_mod.leer().get("items") or [], key=lambda i: (i.get("categoria") or "", i.get("item") or ""))]
     return {"generadoEl": int(time.time() * 1000), "catalogo": catalogo, "movimientos": datos["movimientos"]}
+
+
+# ------------------------------------------------------------ importar una compra
+def norm_nombre(t: str) -> str:
+    """Nombre de producto normalizado (sin acentos, mayúsculas ni puntuación) para
+    reconocer el mismo producto escrito de otra forma en la próxima compra."""
+    import unicodedata
+    t = unicodedata.normalize("NFD", (t or "").lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", t).strip()
+
+
+def crear_item_catalogo(nombre: str, unidad: str = "u", categoria: str | None = None) -> str:
+    """Agrega un ítem a Materiales típicos (o devuelve el que ya existe con ese
+    nombre, sin duplicarlo) y devuelve su id."""
+    nombre = (nombre or "").strip()
+    if not nombre:
+        raise ValueError("El ítem nuevo necesita un nombre.")
+    cat = mat_mod.leer()
+    existente = next((i for i in cat["items"] if (i.get("item") or "").strip().lower() == nombre.lower()), None)
+    if existente:
+        return existente["id"]
+    from .contrato import ahora
+    nuevo = {"id": f"mt_{ahora()}_{len(cat['items'])}",
+             "categoria": categoria if categoria in mat_mod.CATEGORIAS else "Otros",
+             "item": nombre, "unidad": (unidad or "u").strip() or "u", "link": "", "precioEstimado": None,
+             "orden": max((i.get("orden", -1) for i in cat["items"]), default=-1) + 1}
+    cat["items"].append(nuevo)
+    mat_mod.guardar(cat)
+    return nuevo["id"]
+
+
+def importar_compra(datos: dict, compra: dict, usuario: str = "") -> dict:
+    """Carga de una vez todos los productos de una compra como reposiciones, cada
+    uno con su precio unitario. `compra` ya viene resuelta por la pantalla:
+    {compraId, fecha, proveedor, nota, lineas:[{nombre, itemId | crear:{item,unidad,categoria},
+    cantidad, precioUnitario}]}. Todo o nada: si una línea no es válida no se carga
+    ninguna. Una misma compra (mismo compraId) no se puede importar dos veces. Se
+    recuerda a qué ítem corresponde cada nombre de producto (alias) para que la
+    próxima compra lo reconozca sola."""
+    compra_id = (compra.get("compraId") or "").strip()
+    if compra_id:
+        previa = next((m for m in datos["movimientos"] if m.get("compraId") == compra_id), None)
+        if previa:
+            raise ValueError(f"Esta compra ya se importó (el {previa.get('fecha')}). Si querés cargarla de nuevo, "
+                             "borrá antes sus movimientos del historial.")
+    lineas = compra.get("lineas") or []
+    if not lineas:
+        raise ValueError("La compra no tiene ninguna línea para importar.")
+    catalogo = {i["id"] for i in mat_mod.leer().get("items") or []}
+    for n, l in enumerate(lineas, 1):
+        c = _num(l.get("cantidad"))
+        if c is None or c <= 0:
+            raise ValueError(f"Línea {n}: la cantidad tiene que ser mayor que cero.")
+        p = _num(l.get("precioUnitario"))
+        if p is not None and p < 0:
+            raise ValueError(f"Línea {n}: el precio no puede ser negativo.")
+        if not l.get("itemId") and not (l.get("crear") or {}).get("item"):
+            raise ValueError(f"Línea {n}: elegí a qué ítem de Materiales típicos corresponde (o creá uno nuevo).")
+        if l.get("itemId") and l["itemId"] not in catalogo:
+            raise ValueError(f"Línea {n}: ese ítem ya no está en Materiales típicos.")
+    proveedor = (compra.get("proveedor") or "").strip()
+    nota_base = " · ".join(x for x in (f"Compra a {proveedor}" if proveedor else "Compra", (compra.get("nota") or "").strip()) if x)
+    cargados, nuevos = [], []
+    for l in lineas:
+        item_id = l.get("itemId")
+        if not item_id:
+            cr = l["crear"]
+            item_id = crear_item_catalogo(cr.get("item"), cr.get("unidad"), cr.get("categoria"))
+            nuevos.append(cr.get("item"))
+        m = agregar(datos, {"tipo": "reposicion", "itemId": item_id, "cantidad": l.get("cantidad"),
+                            "precioUnitario": l.get("precioUnitario"), "fecha": compra.get("fecha"), "nota": nota_base}, usuario)
+        if compra_id:
+            m["compraId"] = compra_id
+        if proveedor:
+            m["proveedor"] = proveedor
+        cargados.append(m["id"])
+        nombre = norm_nombre(l.get("nombre"))
+        if nombre:
+            datos.setdefault("alias", {})[nombre] = item_id
+    return {"movimientos": len(cargados), "itemsNuevos": nuevos}

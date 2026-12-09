@@ -65,6 +65,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .filtros{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .filtros input,.filtros select{border-radius:7px;padding:6px 9px;font-size:.82rem}
 td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;text-align:right}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow-y:auto}
+.overlay.abierto{display:flex}
+.caja{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:100%;max-width:980px;padding:18px 20px}
+.caja .cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.caja textarea{width:100%;border-radius:8px;padding:10px;font:inherit;font-size:.8rem;font-family:'IBM Plex Mono',monospace;background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.caja pre{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.74rem;overflow-x:auto;white-space:pre-wrap;margin:10px 0 0}
+.imp td input.n{width:90px;text-align:right;border-radius:6px;padding:4px 6px;font-size:.82rem}
+.imp td select{max-width:260px;width:100%;border-radius:6px;padding:5px 6px;font-size:.8rem}
+.imp tr.omitida td{opacity:.4}
+.imp .nuevo td{background:rgba(226,163,61,.07)}
+.imp .nuevo input,.imp .nuevo select{border-radius:6px;padding:4px 6px;font-size:.8rem}
+.tag.sug{background:rgba(226,163,61,.18);color:var(--amber)}
+.fila-hdr{display:grid;grid-template-columns:1fr 1.4fr 2fr;gap:10px;margin-bottom:12px}
+@media(max-width:700px){.fila-hdr{grid-template-columns:1fr}}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy-deep);color:#fff;padding:11px 18px;border-radius:var(--radius);font-size:.83rem;display:none;z-index:60}
 </style>
 </head>
@@ -80,9 +94,12 @@ td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;te
 <main>
   <h2>Nuevo movimiento</h2>
   <div class="panel">
-    <div class="tipo" id="tipo">
-      <button class="repo on" data-t="reposicion">Reposición</button>
-      <button class="cons" data-t="consumo">Consumo</button>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div class="tipo" id="tipo">
+        <button class="repo on" data-t="reposicion">Reposición</button>
+        <button class="cons" data-t="consumo">Consumo</button>
+      </div>
+      <button class="btn" id="b-importar" title="Cargar de una vez todos los productos de una compra">⬇ Importar compra</button>
     </div>
     <div class="grid">
       <div class="campo"><label for="f-item">Ítem de Materiales típicos</label>
@@ -126,6 +143,41 @@ td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;te
   <div id="movs"></div>
 </main>
 
+<div class="overlay" id="ov-imp"><div class="caja">
+  <div class="cab"><b style="font-size:1.05rem">Importar compra</b><button class="btn sm" id="imp-cerrar">Cerrar</button></div>
+
+  <div id="imp-paso1">
+    <p class="nota" style="margin:0 0 8px">Pegá acá el texto que te arma el artifact mediador (formato FY Manager). Se leen todos los productos con su
+      cantidad y precio unitario, los revisás en una tabla y se cargan de una vez como <b>reposiciones</b>.</p>
+    <textarea id="imp-texto" rows="10" placeholder='{ "formato": "fy-compra", "version": 1, "fecha": "2026-12-09", "proveedor": "...", "items": [ ... ] }'></textarea>
+    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+      <button class="btn primary" id="imp-leer">Leer compra</button>
+      <button class="btn" id="imp-prompt">Copiar prompt para armar el artifact</button>
+      <button class="btn" id="imp-formato">Ver formato</button>
+    </div>
+    <div id="imp-error" class="nota" style="color:var(--danger);margin-top:10px"></div>
+    <pre id="imp-formato-txt" style="display:none"></pre>
+  </div>
+
+  <div id="imp-paso2" style="display:none">
+    <div class="fila-hdr">
+      <div class="campo"><label for="imp-fecha">Fecha de la compra</label><input id="imp-fecha" type="date"></div>
+      <div class="campo"><label for="imp-prov">Proveedor</label><input id="imp-prov" placeholder="opcional"></div>
+      <div class="campo"><label for="imp-nota">Nota</label><input id="imp-nota" placeholder="ej. factura B 0001-00012345"></div>
+    </div>
+    <div style="overflow-x:auto"><table class="imp"><thead><tr><th>Producto de la compra</th><th class="num">Cantidad</th>
+      <th class="num">Precio unit. ($)</th><th class="num">Subtotal</th><th>Corresponde al ítem</th></tr></thead><tbody id="imp-filas"></tbody></table></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px">
+      <div class="nota" id="imp-resumen"></div><div style="font-size:1.1rem"><b id="imp-total"></b></div>
+    </div>
+    <div class="nota" style="margin-top:6px">Compará el total con el de la factura. Las equivalencias que confirmes quedan guardadas: la próxima vez el programa reconoce el producto solo.</div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn primary" id="imp-confirmar">Importar</button>
+      <button class="btn" id="imp-volver">‹ Volver al texto</button>
+    </div>
+  </div>
+</div></div>
+
 <div id="toast"></div>
 <script src="/latido.js"></script>
 <script>
@@ -151,9 +203,9 @@ const num = v => {
   const n = parseFloat(t); return isFinite(n) ? n : null;
 };
 
-let datos = {items:[], resumen:[], movimientos:[]}, tipo = 'reposicion';
+let datos = {items:[], resumen:[], movimientos:[], alias:{}, categorias:[]}, tipo = 'reposicion';
 
-function aplicar(d){ datos = {items:d.items, resumen:d.resumen, movimientos:d.movimientos}; pintar(); }
+function aplicar(d){ datos = {items:d.items, resumen:d.resumen, movimientos:d.movimientos, alias:d.alias || {}, categorias:d.categorias || []}; pintar(); }
 async function cargar(){
   aplicar(await api('/api/stock'));
   try{
@@ -313,6 +365,178 @@ $('b-sync').onclick = async () => {
   b.disabled = false; b.textContent = 'Sincronizar con el celular';
 };
 $('q').oninput = pintarMovs; $('q-tipo').onchange = pintarMovs;
+
+/* ============================================================ importar compra */
+// Formato que lee el programa (lo genera el artifact mediador a partir del texto de una compra)
+const FORMATO_EJEMPLO = `{
+  "formato": "fy-compra",
+  "version": 1,
+  "fecha": "2026-12-09",
+  "proveedor": "Electricidad Total",
+  "nota": "Factura B 0001-00012345",
+  "items": [
+    { "producto": "Cable unipolar 2,5 mm² marrón (rollo 100 m)", "cantidad": 2, "unidad": "rollo", "precioUnitario": 85000.5 },
+    { "producto": "Cinta aisladora 20 m", "cantidad": 10, "unidad": "u", "precioUnitario": 1200 }
+  ]
+}`;
+const PROMPT_MEDIADOR = `Armame un artifact (una web app de una sola página, en español de Argentina) que sea el MEDIADOR entre mis compras de materiales eléctricos y mi programa FY Manager.
+
+CÓMO TIENE QUE FUNCIONAR
+1. Tiene un cuadro grande donde pego el texto de una compra: factura, ticket, presupuesto del proveedor, mensaje de WhatsApp, planilla copiada, etc. (el texto puede venir desordenado).
+2. Al apretar "Interpretar" extrae cada PRODUCTO con su CANTIDAD y su PRECIO UNITARIO, y los muestra en una tabla EDITABLE (producto, cantidad, unidad, precio unitario, subtotal) para que yo corrija lo que haga falta. Si algo no se entiende, lo marca en la tabla para que lo revise en vez de inventarlo.
+3. Muestra el TOTAL calculado (suma de cantidad x precio unitario) para que lo compare con el total de la factura. Tiene que haber campos para fecha de la compra, proveedor y una nota (por ejemplo el número de factura).
+4. Un botón "Copiar para FY Manager" que copia al portapapeles EXACTAMENTE el JSON del formato de abajo (JSON puro, sin texto antes ni después, ni bloques de código).
+
+REGLAS DE LOS DATOS
+- Los precios son en pesos argentinos. En el JSON van como NÚMERO con punto decimal, sin símbolo "$" y sin separador de miles (85000.5, no "$ 85.000,50").
+- "precioUnitario" es el precio de UNA unidad, FINAL y con IVA incluido (salvo que yo indique lo contrario). Si la factura discrimina IVA, calculalo e incluilo. Si hay descuentos o bonificaciones, prorrateálos dentro del precio unitario. Si en la línea sólo figura el importe total, dividilo por la cantidad.
+- "cantidad" es un número (con punto si tiene decimales, por ejemplo 12.5 metros).
+- "producto" es el nombre completo y legible, con la medida o sección cuando importe (ej. "Cable unipolar 2,5 mm² marrón (rollo 100 m)", "Térmica bipolar 2x16 A curva C").
+- "unidad" es la unidad en que figura en la compra ("u", "m", "rollo", "caja", "par", "kg"...).
+- "fecha" en formato AAAA-MM-DD (si no figura, la de hoy).
+- No incluyas cargos que no son materiales (envío, bolsas, impuestos sueltos) dentro de "items": mostralos aparte en pantalla pero no los exportes, salvo que yo te lo pida.
+- No inventes productos, cantidades ni precios.
+
+FORMATO EXACTO DEL JSON (respetá los nombres de las claves):
+${FORMATO_EJEMPLO}
+
+Que el diseño sea simple y cómodo para usar desde la PC.`;
+
+$('imp-formato-txt').textContent = FORMATO_EJEMPLO;
+$('imp-formato').onclick = () => { const e = $('imp-formato-txt'); e.style.display = e.style.display === 'none' ? 'block' : 'none'; };
+$('imp-prompt').onclick = async () => {
+  try{ await navigator.clipboard.writeText(PROMPT_MEDIADOR); toast('Prompt copiado: pegalo en Claude para armar el artifact'); }
+  catch(e){ $('imp-texto').value = PROMPT_MEDIADOR; toast('No pude copiar solo: el prompt quedó en el cuadro de texto'); }
+};
+$('b-importar').onclick = () => { $('ov-imp').classList.add('abierto'); $('imp-paso1').style.display = ''; $('imp-paso2').style.display = 'none';
+  $('imp-error').textContent = ''; $('imp-texto').focus(); };
+$('imp-cerrar').onclick = () => $('ov-imp').classList.remove('abierto');
+$('imp-volver').onclick = () => { $('imp-paso2').style.display = 'none'; $('imp-paso1').style.display = ''; };
+
+// --- lectura del texto pegado
+function extraerJSON(txt){
+  let t = String(txt || '').trim().replace(/^```[a-z]*\s*/i, '').replace(/\s*```$/, '').trim();
+  try{ return JSON.parse(t); }catch(e){}
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if(i >= 0 && j > i){ try{ return JSON.parse(t.slice(i, j + 1)); }catch(e){} }
+  const k = t.indexOf('['), l = t.lastIndexOf(']');
+  if(k >= 0 && l > k){ try{ return JSON.parse(t.slice(k, l + 1)); }catch(e){} }
+  return null;
+}
+function hashTexto(t){ let h = 5381; for(const c of t.replace(/\s+/g, '')) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return 'fc_' + (h >>> 0).toString(16); }
+
+// --- reconocer a qué ítem de Materiales típicos corresponde cada producto
+const normImp = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const STOP = new Set(['de','la','el','los','las','para','con','x','por','en','y','a','mm','mm2','p']);
+const tokens = t => normImp(t).split(' ').filter(w => w && !STOP.has(w));
+function puntaje(a, b){
+  const A = new Set(tokens(a)), B = new Set(tokens(b)); if(!A.size || !B.size) return 0;
+  let i = 0; B.forEach(w => { if(A.has(w)) i++; });
+  return (i / B.size) * 0.6 + (i / A.size) * 0.4;
+}
+function sugerir(nombre){
+  const id = datos.alias[normImp(nombre)];
+  if(id && datos.items.some(x => x.id === id)) return {id, via:'alias'};
+  let mejor = null, mp = 0;
+  for(const it of datos.items){ const p = puntaje(nombre, it.item); if(p > mp){ mp = p; mejor = it; } }
+  return mejor && mp >= 0.55 ? {id:mejor.id, via:'sugerido'} : {id:'', via:''};
+}
+const CANON_U = {u:'u', un:'u', unid:'u', unidad:'u', unidades:'u', m:'m', mt:'m', mts:'m', metro:'m', metros:'m', rollo:'rollo', rollos:'rollo',
+  caja:'caja', cajas:'caja', par:'par', pares:'par', kg:'kg', kilo:'kg', kilos:'kg'};
+const canonU = u => CANON_U[normImp(u)] || normImp(u);
+
+let lineasImp = [], textoImp = '';
+$('imp-leer').onclick = () => {
+  const txt = $('imp-texto').value;
+  const j = extraerJSON(txt);
+  if(!j){ $('imp-error').textContent = 'No pude leer el texto: tiene que ser el JSON que arma el artifact mediador (probá "Ver formato").'; return; }
+  const items = Array.isArray(j) ? j : (j.items || j.productos || []);
+  if(!Array.isArray(items) || !items.length){ $('imp-error').textContent = 'El texto no trae ningún producto en "items".'; return; }
+  lineasImp = items.map(it => {
+    const nombre = String(it.producto ?? it.nombre ?? it.descripcion ?? it.item ?? '').trim();
+    const cantidad = num(it.cantidad ?? 1);
+    let precio = num(it.precioUnitario ?? it.precio_unitario ?? it.precio);
+    if(precio == null && it.total != null && cantidad) precio = num(it.total) / cantidad;
+    const sug = sugerir(nombre);
+    const cat = (datos.categorias && datos.categorias.length) ? datos.categorias : ['Otros'];
+    return {nombre, cantidad: cantidad ?? '', unidad: String(it.unidad ?? '').trim(), precio: precio ?? '',
+      sel: sug.id, via: sug.via, nuevo: {item: nombre, unidad: String(it.unidad || 'u').trim() || 'u', categoria: cat[cat.length - 1] || 'Otros'}};
+  });
+  textoImp = txt;
+  const f = (!Array.isArray(j) && /^\d{4}-\d{2}-\d{2}$/.test(j.fecha || '')) ? j.fecha : hoy();
+  $('imp-fecha').value = f; $('imp-prov').value = Array.isArray(j) ? '' : (j.proveedor || ''); $('imp-nota').value = Array.isArray(j) ? '' : (j.nota || '');
+  $('imp-error').textContent = '';
+  $('imp-paso1').style.display = 'none'; $('imp-paso2').style.display = ''; pintarImp();
+};
+
+function opcionesItems(sel){
+  let html = `<option value="" ${sel===''?'selected':''}>— Elegir ítem —</option>
+    <option value="__nuevo" ${sel==='__nuevo'?'selected':''}>＋ Crear en Materiales típicos</option>
+    <option value="__omitir" ${sel==='__omitir'?'selected':''}>✕ Omitir esta línea</option>`;
+  let cat = null;
+  for(const i of datos.items){
+    if(i.categoria !== cat){ if(cat !== null) html += '</optgroup>'; cat = i.categoria; html += `<optgroup label="${esc(cat || 'Sin categoría')}">`; }
+    html += `<option value="${esc(i.id)}" ${sel===i.id?'selected':''}>${esc(i.item)} (${esc(i.unidad)})</option>`;
+  }
+  return html + (cat !== null ? '</optgroup>' : '');
+}
+function pintarImp(){
+  $('imp-filas').innerHTML = lineasImp.map((l, k) => {
+    const it = datos.items.find(x => x.id === l.sel);
+    const sub = (num(l.cantidad) || 0) * (num(l.precio) || 0);
+    const distinta = it && l.unidad && canonU(l.unidad) !== canonU(it.unidad);
+    const etiqueta = l.sel === '__omitir' ? '' : l.via === 'alias' ? '<span class="tag ok">reconocido</span>'
+      : l.via === 'sugerido' && l.sel === (l.sel) && it ? '<span class="tag sug">sugerido: revisalo</span>'
+      : (!l.sel ? '<span class="tag falta">sin asignar</span>' : '');
+    return `<tr data-k="${k}" class="${l.sel==='__omitir'?'omitida':''}"><td><b>${esc(l.nombre)}</b> ${etiqueta}
+        <div class="nota">${l.unidad ? 'Comprado en: ' + esc(l.unidad) : ''}${distinta ? ` <span style="color:var(--amber)">⚠ el stock lleva este ítem en "${esc(it.unidad)}": revisá cantidad y precio</span>` : ''}</div></td>
+      <td class="num"><input class="n" data-c="cantidad" value="${esc(String(l.cantidad).replace('.', ','))}"></td>
+      <td class="num"><input class="n" data-c="precio" value="${esc(String(l.precio).replace('.', ','))}"></td>
+      <td class="num">${plata(sub)}</td>
+      <td><select data-c="sel">${opcionesItems(l.sel)}</select></td></tr>` +
+      (l.sel === '__nuevo' ? `<tr class="nuevo" data-k="${k}"><td colspan="5"><span class="nota">Ítem nuevo en Materiales típicos:</span>
+        <input data-n="item" value="${esc(l.nuevo.item)}" style="min-width:260px"> Unidad <input data-n="unidad" value="${esc(l.nuevo.unidad)}" style="width:70px">
+        Categoría <select data-n="categoria">${(datos.categorias||[]).map(c => `<option ${c===l.nuevo.categoria?'selected':''}>${esc(c)}</option>`).join('')}</select></td></tr>` : '');
+  }).join('');
+  const validas = lineasImp.filter(l => l.sel !== '__omitir');
+  const total = validas.reduce((a, l) => a + (num(l.cantidad) || 0) * (num(l.precio) || 0), 0);
+  $('imp-total').textContent = 'Total de la compra: ' + plata(total);
+  const sin = validas.filter(l => !l.sel).length;
+  $('imp-resumen').innerHTML = `${validas.length} producto(s) a importar${lineasImp.length - validas.length ? ` · ${lineasImp.length - validas.length} omitido(s)` : ''}${
+    sin ? ` · <b style="color:var(--danger)">${sin} sin asignar</b>` : ''}${validas.some(l => num(l.precio) == null) ? ' · hay líneas sin precio (quedarán con el último precio o "falta precio")' : ''}`;
+  $('imp-filas').querySelectorAll('tr[data-k]').forEach(tr => {
+    const l = lineasImp[+tr.dataset.k];
+    tr.querySelectorAll('[data-c]').forEach(el => el.onchange = () => {
+      const c = el.dataset.c;
+      if(c === 'sel'){ l.sel = el.value; l.via = ''; if(l.sel === '__nuevo' && !l.nuevo.item) l.nuevo.item = l.nombre; }
+      else l[c] = el.value;
+      pintarImp();
+    });
+    tr.querySelectorAll('[data-n]').forEach(el => el.onchange = () => { l.nuevo[el.dataset.n] = el.value; });
+  });
+}
+$('imp-confirmar').onclick = async () => {
+  const fecha = $('imp-fecha').value;
+  const validas = lineasImp.filter(l => l.sel !== '__omitir');
+  if(!validas.length){ toast('No hay ninguna línea para importar.'); return; }
+  for(const [n, l] of validas.entries()){
+    if(!l.sel){ toast(`"${l.nombre}": elegí a qué ítem corresponde, creá uno nuevo u omitila.`); return; }
+    if(!(num(l.cantidad) > 0)){ toast(`"${l.nombre}": poné una cantidad mayor que cero.`); return; }
+    if(l.sel === '__nuevo' && !String(l.nuevo.item).trim()){ toast(`"${l.nombre}": poné el nombre del ítem nuevo.`); return; }
+  }
+  const b = $('imp-confirmar'); b.disabled = true;
+  try{
+    const r = await api('/api/stock/importar', {method:'POST', body: JSON.stringify({
+      compraId: hashTexto(textoImp), fecha, proveedor: $('imp-prov').value, nota: $('imp-nota').value,
+      lineas: validas.map(l => ({nombre: l.nombre, cantidad: num(l.cantidad), precioUnitario: num(l.precio),
+        ...(l.sel === '__nuevo' ? {crear: {item: l.nuevo.item.trim(), unidad: l.nuevo.unidad, categoria: l.nuevo.categoria}} : {itemId: l.sel})}))})});
+    aplicar(r);
+    $('ov-imp').classList.remove('abierto'); $('imp-texto').value = '';
+    const nu = r.importado.itemsNuevos.length;
+    toast(`Compra importada: ${r.importado.movimientos} producto(s)${nu ? ` · ${nu} ítem(s) nuevo(s) en Materiales típicos` : ''}`);
+  }catch(e){ toast(e.message); }
+  b.disabled = false;
+};
 
 cargar().catch(e => toast('No se pudo cargar: ' + e.message));
 </script>
