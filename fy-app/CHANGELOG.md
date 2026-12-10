@@ -5,6 +5,9 @@ El formato es una línea por cambio, agrupadas por versión.
 
 ## Sin publicar
 
+- **Stock actual agrupado por categoría.** Cada categoría es una sección que se abre al tocarla y muestra de entrada
+  cuántos ítems tiene, cuántos están en bajo stock y cuánto vale. Tiene buscador (abre solo las categorías con
+  coincidencias), botones "Abrir todas" / "Cerrar todas", y recuerda lo que quedó abierto.
 - **Home más ordenado.** Los botones de la barra superior se reducen a Sincronizar, Historial, Ajustes y Nueva obra.
   En "Ajustes" quedan la lista de mano de obra, la lista de materiales típicos y la configuración de conexión y
   empresa. Stock y Estadísticas pasan a ser paneles del home que se tocan para abrir el módulo: Stock muestra el

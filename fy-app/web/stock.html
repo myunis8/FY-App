@@ -81,6 +81,17 @@ td input.precio{width:110px;border-radius:6px;padding:3px 6px;font-size:.8rem;te
 .resumen-stock b{color:var(--ink);font-family:'Space Grotesk',sans-serif}
 .resumen-stock .alerta,.resumen-stock .alerta b{color:var(--danger)}
 tr.bajo td{background:rgba(224,104,90,.07)}
+details.cat{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+details.cat summary{display:flex;align-items:center;gap:10px;padding:11px 13px;cursor:pointer;list-style:none;user-select:none}
+details.cat summary::-webkit-details-marker{display:none}
+details.cat summary::before{content:'▸';color:var(--muted);width:12px}
+details.cat[open] summary::before{content:'▾'}
+details.cat summary:hover{background:var(--slate-soft)}
+details.cat .nom{font-weight:600;font-size:.9rem}
+details.cat .n{font-size:.75rem;color:var(--muted)}
+details.cat .v{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;font-size:.88rem}
+details.cat .scroll{overflow-x:auto;border-top:1px solid var(--line)}
+details.cat table{border:none;border-radius:0;table-layout:fixed;min-width:640px}
 td input.minimo{width:96px;border-radius:6px;padding:3px 6px;font-size:.8rem;text-align:right}
 .pdfu td input{width:100%;border-radius:6px;padding:4px 6px;font-size:.8rem;text-align:right}
 .pdfu td.sinprecio input.base{border-color:var(--danger)}
@@ -144,6 +155,11 @@ td input.minimo{width:96px;border-radius:6px;padding:3px 6px;font-size:.8rem;tex
   </div>
 
   <h2>Stock actual</h2>
+  <div class="filtros" id="stock-herr" style="display:none">
+    <input id="q-stock" placeholder="Buscar en el stock…" style="flex:1;min-width:200px">
+    <button class="btn sm" id="b-expandir">Abrir todas</button>
+    <button class="btn sm" id="b-contraer">Cerrar todas</button>
+  </div>
   <div id="stock"></div>
 
   <h2>Movimientos</h2>
@@ -364,27 +380,71 @@ function pintar(){
   $('stock').innerHTML = datos.resumen.length ? `<div class="resumen-stock">
       <span>Valor del stock: <b>${plata(valorTotal)}</b></span>
       <span class="${nBajos ? 'alerta' : ''}">En bajo stock: <b>${nBajos}</b></span></div>
-    <table><thead><tr><th>Ítem</th><th class="num">Cantidad</th>
-    <th class="num" title="Si la cantidad llega a este valor o menos, se marca como bajo stock. Vacío = sin alerta.">Mínimo (alerta)</th>
-    <th class="num">Último precio</th><th class="num">Valor</th><th></th></tr></thead><tbody>${
-    datos.resumen.map(r => `<tr class="${r.bajo ? 'bajo' : ''}"><td><b>${esc(r.item)}</b><div class="nota">${esc(r.categoria||'')}</div></td>
-      <td class="num">${cant(r.cantidad)} ${esc(r.unidad)}${r.negativo ? '<span class="tag neg">stock negativo</span>' : ''}
-        ${r.bajo ? '<span class="tag falta">bajo stock</span>' : ''}</td>
-      <td class="num"><input class="minimo" data-item="${esc(r.itemId)}" inputmode="decimal" placeholder="sin alerta"
-        value="${r.minimo == null ? '' : cant(r.minimo)}" aria-label="Stock mínimo de ${esc(r.item)}"></td>
-      <td class="num">${plata(r.ultimoPrecio)}</td><td class="num">${plata(r.valor)}</td>
-      <td>${r.faltaPrecio ? '<span class="tag falta">falta precio</span>' : ''}</td></tr>`).join('')}</tbody></table>
+    <div id="stock-cats"></div>
     <div class="nota" style="margin-top:6px">Valor = cantidad × último precio de reposición. El mínimo es por ítem: al llegar a esa cantidad (o menos) se marca como bajo stock.</div>`
     : '<div class="vacio">Todavía no hay movimientos de stock.</div>';
-  $('stock').querySelectorAll('input.minimo').forEach(inp => inp.onchange = async () => {
+  $('stock-herr').style.display = datos.resumen.length ? '' : 'none';
+  if(datos.resumen.length) pintarCategorias();
+  pintarMovs();
+}
+
+/* ---------- stock actual agrupado por categoría ---------- */
+// qué categorías dejó abiertas el usuario (se recuerda en este equipo)
+let catsAbiertas = new Set();
+try{ catsAbiertas = new Set(JSON.parse(localStorage.getItem('fy_stock_cats') || '[]')); }catch(e){}
+function guardarAbiertas(){ try{ localStorage.setItem('fy_stock_cats', JSON.stringify([...catsAbiertas])); }catch(e){} }
+function categoriasDeStock(){
+  const orden = c => { const k = datos.categorias.indexOf(c); return k < 0 ? datos.categorias.length : k; };
+  return [...new Set(datos.resumen.map(r => r.categoria || 'Otros'))].sort((a, b) => orden(a) - orden(b) || a.localeCompare(b, 'es'));
+}
+function filaStock(r){
+  return `<tr class="${r.bajo ? 'bajo' : ''}"><td><b>${esc(r.item)}</b></td>
+    <td class="num">${cant(r.cantidad)} ${esc(r.unidad)}${r.negativo ? '<span class="tag neg">stock negativo</span>' : ''}
+      ${r.bajo ? '<span class="tag falta">bajo stock</span>' : ''}</td>
+    <td class="num"><input class="minimo" data-item="${esc(r.itemId)}" inputmode="decimal" placeholder="sin alerta"
+      value="${r.minimo == null ? '' : cant(r.minimo)}" aria-label="Stock mínimo de ${esc(r.item)}"></td>
+    <td class="num">${plata(r.ultimoPrecio)}</td>
+    <td class="num">${plata(r.valor)}${r.faltaPrecio ? '<span class="tag falta">falta precio</span>' : ''}</td></tr>`;
+}
+function pintarCategorias(){
+  const palabras = norm($('q-stock').value).split(/\s+/).filter(Boolean);
+  const buscando = palabras.length > 0;
+  const html = categoriasDeStock().map(c => {
+    const todos = datos.resumen.filter(r => (r.categoria || 'Otros') === c);
+    const filas = todos.filter(r => { const h = norm(r.item + ' ' + c); return palabras.every(w => h.includes(w)); });
+    if(!filas.length) return '';
+    const valor = todos.reduce((s, r) => s + (r.cantidad > 0 ? (r.valor || 0) : 0), 0);
+    const bajos = todos.filter(r => r.bajo).length;
+    return `<details class="cat" data-cat="${esc(c)}" ${buscando || catsAbiertas.has(c) ? 'open' : ''}>
+      <summary><span class="nom">${esc(c)}</span><span class="n">${todos.length} ítem${todos.length === 1 ? '' : 's'}</span>
+        ${bajos ? `<span class="tag falta">${bajos} en bajo stock</span>` : ''}<span class="v">${plata(valor)}</span></summary>
+      <div class="scroll"><table><colgroup><col><col style="width:22%"><col style="width:130px"><col style="width:15%"><col style="width:17%"></colgroup>
+        <thead><tr><th>Ítem</th><th class="num">Cantidad</th>
+        <th class="num" title="Si la cantidad llega a este valor o menos, se marca como bajo stock. Vacío = sin alerta.">Mínimo (alerta)</th>
+        <th class="num">Último precio</th><th class="num">Valor</th></tr></thead><tbody>${filas.map(filaStock).join('')}</tbody></table></div></details>`;
+  }).join('');
+  $('stock-cats').innerHTML = html || '<div class="vacio">Ningún ítem del stock coincide con la búsqueda.</div>';
+  $('stock-cats').querySelectorAll('summary').forEach(sm => sm.onclick = () => {
+    if($('q-stock').value.trim()) return;            // buscando se abren solas: no cambia lo recordado
+    const det = sm.parentElement, c = det.dataset.cat;
+    if(det.open) catsAbiertas.delete(c); else catsAbiertas.add(c);     // al hacer click todavía no cambió
+    guardarAbiertas();
+  });
+  $('stock-cats').querySelectorAll('input.minimo').forEach(inp => inp.onchange = async () => {
     const txt = inp.value.trim(), v = num(txt);
     if(txt !== '' && (v == null || v < 0)){ toast('El mínimo tiene que ser un número mayor o igual a cero.'); pintar(); return; }
     try{ aplicar(await api('/api/stock/minimo', {method:'POST', body: JSON.stringify({itemId: inp.dataset.item, minimo: v})}));
       toast(v == null ? 'Alerta quitada' : 'Mínimo guardado'); }
     catch(e){ toast(e.message); pintar(); }
   });
-  pintarMovs();
 }
+function abrirTodas(abrir){
+  catsAbiertas = new Set(abrir ? categoriasDeStock() : []); guardarAbiertas();
+  $('q-stock').value = ''; pintarCategorias();
+}
+$('q-stock').oninput = pintarCategorias;
+$('b-expandir').onclick = () => abrirTodas(true);
+$('b-contraer').onclick = () => abrirTodas(false);
 function pintarMovs(){
   const q = $('q').value.trim().toLowerCase(), t = $('q-tipo').value;
   const lista = datos.movimientos.filter(m => (!t || m.tipo === t) &&
