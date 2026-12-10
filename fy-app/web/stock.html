@@ -109,9 +109,8 @@ td input.minimo{width:96px;border-radius:6px;padding:3px 6px;font-size:.8rem;tex
   <div><h1>Stock propio</h1><div class="sub">Material guardado para imprevistos de obra</div></div>
   <div class="spacer"></div>
   <button class="btn ghost" id="b-sync">Sincronizar con el celular</button>
-  <button class="btn ghost" id="b-pdfu" title="Detalle para el cliente de lo que se usó, con precios y recargo">PDF de materiales utilizados</button>
   <button class="btn ghost" onclick="location.href='/materiales_catalogo.html'">Materiales típicos</button>
-  <button class="btn ghost" onclick="location.href='/'">Inicio</button>
+  <button class="btn primary" onclick="location.href='/'">Volver</button>
 </header>
 
 <main>
@@ -122,7 +121,10 @@ td input.minimo{width:96px;border-radius:6px;padding:3px 6px;font-size:.8rem;tex
         <button class="repo on" data-t="reposicion">Reposición</button>
         <button class="cons" data-t="consumo">Consumo</button>
       </div>
-      <button class="btn" id="b-importar" title="Cargar de una vez todos los productos de una compra">⬇ Importar compra</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="b-importar" title="Cargar de una vez todos los productos de una compra">⬇ Importar compra</button>
+        <button class="btn" id="b-pdfu" title="Detalle para el cliente de lo que se usó, con precios y recargo">🧾 PDF de materiales utilizados</button>
+      </div>
     </div>
     <div class="grid">
       <div class="campo"><label for="f-item">Ítem de Materiales típicos</label>

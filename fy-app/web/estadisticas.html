@@ -19,6 +19,7 @@ header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;align-it
 header h1{font-size:1.05rem;margin:0;font-weight:600;font-family:'Space Grotesk',sans-serif}
 header .sub{font-size:.72rem;color:#9db2c7;margin-top:2px}
 .spacer{flex:1}
+.btn.primary{background:var(--amber);border-color:var(--amber-deep);color:#2a1e07;font-weight:600}
 .btn{border:1px solid #33506e;background:transparent;color:#cfe0f0;padding:8px 14px;border-radius:var(--radius);font-size:.83rem;font-weight:500}
 main{max-width:1050px;margin:0 auto;padding:20px 22px 60px}
 .nota{font-size:.78rem;color:var(--muted);line-height:1.45}
@@ -44,7 +45,7 @@ select{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 <header>
   <div><h1>Estadísticas de obras</h1><div class="sub">Cuánto quedó por hora trabajada en cada obra</div></div>
   <div class="spacer"></div>
-  <button class="btn" onclick="location.href='/'">Inicio</button>
+  <button class="btn primary" onclick="location.href='/'">Volver</button>
 </header>
 <main>
   <div class="tiles" id="tiles"></div>

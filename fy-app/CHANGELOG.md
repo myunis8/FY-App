@@ -5,6 +5,9 @@ El formato es una línea por cambio, agrupadas por versión.
 
 ## Sin publicar
 
+- **Home: "Ocultar finalizadas"**, marcado por defecto, esconde las obras en estado Realizado.
+- **Stock y Estadísticas:** el botón "Inicio" pasa a ser "Volver", en naranja. El PDF de materiales utilizados se
+  movió junto a "Importar compra" para que se vea.
 - **Stock actual agrupado por categoría.** Cada categoría es una sección que se abre al tocarla y muestra de entrada
   cuántos ítems tiene, cuántos están en bajo stock y cuánto vale. Tiene buscador (abre solo las categorías con
   coincidencias), botones "Abrir todas" / "Cerrar todas", y recuerda lo que quedó abierto.
