@@ -19,7 +19,6 @@ body{margin:0;background:var(--paper);color:var(--ink)}
 button{font:inherit;cursor:pointer} input,select{font:inherit;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
-.mono{font-family:'IBM Plex Mono',Consolas,monospace}
 header{background:var(--navy);color:#fff;padding:11px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header h1{font-family:'Space Grotesk',sans-serif;font-size:.98rem;margin:0;font-weight:600}
 header .sub{font-size:.72rem;color:#9db2c7}
@@ -27,98 +26,141 @@ header .sub{font-size:.72rem;color:#9db2c7}
 .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 13px;
   border-radius:var(--radius);font-size:.82rem;font-weight:500}
 .btn:hover{border-color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:default}
 .btn.primary{background:var(--amber);border-color:var(--amber-deep);color:#2a1e07;font-weight:600}
 .btn.ghost{background:transparent;border-color:#33506e;color:#cfe0f0}
 .btn.sm{padding:4px 9px;font-size:.75rem}
-main{max-width:1080px;margin:0 auto;padding:22px 18px 60px}
-.barra{display:flex;gap:9px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
-.barra input,.barra select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
-table{width:100%;border-collapse:collapse;background:var(--panel);
-  border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-th{text-align:left;font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;
-  color:var(--muted);padding:9px 11px;background:var(--slate-soft);font-weight:600}
-td{padding:6px 11px;border-top:1px solid var(--line);font-size:.84rem}
-td input,td select{width:100%;border:1px solid transparent;background:transparent;
-  padding:5px 6px;border-radius:6px}
-td input:focus,td select:focus{outline:none;border-color:var(--copper);background:var(--panel)}
-td.precio input{text-align:right;font-family:'IBM Plex Mono',monospace;font-weight:600}
-.grupo td{background:var(--slate-soft);font-weight:600;font-size:.74rem;
-  text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.tag-warn{display:inline-block;font-size:.62rem;padding:1px 7px;margin-left:7px;
-  border-radius:99px;background:var(--danger-soft);color:var(--danger);font-weight:700;
-  letter-spacing:.03em;vertical-align:middle}
-.acc{width:34px;text-align:center}
-.acc button{border:none;background:transparent;color:var(--danger);font-size:1rem;padding:2px 6px}
-.ord button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;
-  padding:2px 6px;font-size:.72rem;line-height:1.4}
-.ord button:disabled{opacity:.3;cursor:not-allowed}
-.link-cell a{color:var(--copper);text-decoration:none;font-size:.78rem}
-.link-cell a:hover{text-decoration:underline}
+.layout{display:flex;gap:18px;max-width:1280px;margin:0 auto;padding:18px 18px 60px;align-items:flex-start}
+aside{width:215px;flex:none;position:sticky;top:14px;display:flex;flex-direction:column;gap:4px}
+aside button{display:flex;justify-content:space-between;gap:8px;text-align:left;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 10px;font-size:.8rem}
+aside button:hover{border-color:var(--muted)}
+aside button span{color:var(--muted)}
+main{flex:1;min-width:0}
+.ayuda{color:var(--muted);font-size:.8rem;line-height:1.5;margin:0 0 10px}
+.barra{display:flex;gap:9px;align-items:center;margin-bottom:12px;flex-wrap:wrap;position:sticky;top:0;
+  background:var(--paper);padding:6px 0;z-index:5}
+.barra input{padding:9px 11px;border-radius:8px}
+.cat{border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;background:var(--panel);overflow:hidden;scroll-margin-top:60px}
+.cab{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;user-select:none}
+.cab .fle{width:12px;color:var(--muted);font-size:.7rem}
+.cab small{color:var(--muted);font-weight:400;text-transform:none;letter-spacing:0}
+.cab-cat{background:var(--slate-soft);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+.cab-sub{border-top:1px solid var(--line);padding-left:22px;font-size:.84rem;font-weight:600}
+.cab .mini{border:none;background:transparent;color:var(--muted);font-size:.9rem;padding:2px 7px;border-radius:5px}
+.cab .mini:hover{background:var(--panel);color:var(--ink)}
+.fila{display:grid;grid-template-columns:18px minmax(170px,1fr) 58px 92px 130px 26px 128px;gap:8px;align-items:center;
+  padding:2px 12px;border-top:1px solid var(--line);font-size:.84rem}
+.sub-items .fila{padding-left:34px}
+.fila:hover{background:rgba(255,255,255,.03)}
+.fila input{width:100%;min-width:0;border:1px solid transparent;background:transparent;padding:5px 6px;border-radius:6px}
+.fila input:focus{outline:none;border-color:var(--copper);background:var(--paper)}
+.asa{cursor:grab;color:var(--muted);text-align:center;user-select:none}
+.nombre{display:flex;align-items:center;min-width:0}
+.stk{font-size:.76rem;color:var(--muted);text-align:right}
+.precio{text-align:right;font-family:'IBM Plex Mono',monospace;font-weight:600}
+.precio input{text-align:right;font-family:inherit;font-weight:600}
+.acc{display:flex;gap:1px;justify-content:flex-end;white-space:nowrap}
+.acc button,.acc a{border:none;background:transparent;color:var(--muted);font-size:.88rem;padding:3px 6px;border-radius:5px;text-decoration:none}
+.acc button:hover,.acc a:hover{background:var(--slate-soft);color:var(--ink)}
+.acc .del:hover{color:var(--danger)}
+.tag-warn{display:inline-block;font-size:.58rem;padding:1px 7px;margin-left:7px;border-radius:99px;background:var(--danger-soft);color:var(--danger);font-weight:700}
+.tag{display:inline-block;font-size:.58rem;padding:0 6px;margin-right:6px;border-radius:99px;background:var(--green-soft);
+  color:var(--green);font-weight:700;vertical-align:middle;font-family:'IBM Plex Sans',sans-serif}
+.drop-antes{box-shadow:inset 0 2px 0 var(--amber)}
+.drop-despues{box-shadow:inset 0 -2px 0 var(--amber)}
+.drop-dentro{outline:2px dashed var(--amber);outline-offset:-2px}
+.arrastrando{opacity:.4}
+#estado{font-size:.76rem;color:#9db2c7}
+#estado.mal{color:var(--danger);font-weight:600}
+.vacio{color:var(--muted);padding:30px;text-align:center}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy-deep);
-  color:#fff;padding:10px 17px;border-radius:var(--radius);font-size:.82rem;display:none}
-.ayuda{color:var(--muted);font-size:.8rem;line-height:1.5;margin:0 0 16px}
+  color:#fff;padding:10px 17px;border-radius:var(--radius);font-size:.82rem;display:none;z-index:60}
 .ov{position:fixed;inset:0;background:rgba(5,9,14,.7);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 .ov.on{display:flex}
-.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:100%;max-width:460px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.dlg h2{font-family:'Space Grotesk',sans-serif;font-size:1.02rem;margin:0 0 14px}
-.dlg label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;margin:12px 0 4px}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:100%;max-width:480px;max-height:94vh;overflow:auto;
+  padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.dlg.chico{max-width:360px}
+.dlg h2{font-family:'Space Grotesk',sans-serif;font-size:1.02rem;margin:0 0 6px}
+.dlg label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;margin:11px 0 4px}
 .dlg input,.dlg select{width:100%;padding:9px 10px;border-radius:8px;font-size:.9rem}
 .dlg input:focus,.dlg select:focus{outline:none;border-color:var(--copper)}
+.dlg input:disabled{opacity:.6}
 .dlg .fila2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.dlg .pie{display:flex;gap:9px;justify-content:flex-end;margin-top:20px}
-.dlg .err{color:var(--danger);font-size:.78rem;min-height:1em;margin-top:10px}
+.dlg .pie{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+.dlg .err{color:var(--danger);font-size:.78rem;min-height:1em;margin-top:8px}
 .dlg .hint{font-size:.72rem;color:var(--muted);margin-top:3px}
-.acc .ed{color:var(--muted);font-size:.9rem}
+.dlg .vista{font-size:.78rem;margin-top:10px;color:var(--muted);max-height:96px;overflow:auto}
+.dlg .vista b{color:var(--ink)}
+@media (max-width:900px){aside{display:none}}
 </style>
 </head>
 <body>
 <header>
   <div><h1>Lista de materiales típicos</h1><div class="sub" id="h-sub">Cargando…</div></div>
   <div class="spacer"></div>
-  <button class="btn ghost" id="b-agregar">Agregar ítem</button>
-  <button class="btn primary" id="b-guardar">Guardar</button>
-  <button class="btn ghost" id="b-volver">Volver</button>
+  <span id="estado"></span>
+  <button class="btn ghost" id="b-deshacer" disabled title="Ctrl+Z">↶ Deshacer</button>
+  <button class="btn primary" id="b-volver">Volver</button>
 </header>
+<div class="layout">
+<aside id="indice"></aside>
 <main>
-  <p class="ayuda">Catálogo compartido entre todas las obras (peines, borneras, soportes,
-    tornillería, cables...). Desde la Lista de materiales de cada proyecto elegís cuáles y
-    cuántos hacen falta -- lo que se calcula solo (cajas, térmicas, jabalina) también termina
-    usando estos mismos ítems, creándolos acá si todavía no existían.</p>
+  <p class="ayuda">Catálogo compartido entre todas las obras. Arrastrá desde ⠿ para cambiar el orden o pasar un material
+    a otra categoría o subcategoría (también se puede arrastrar una subcategoría entera). Los cambios se guardan solos.</p>
   <div class="barra">
-    <input id="f-buscar" placeholder="Buscar ítem" style="min-width:220px">
-    <select id="f-cat"><option value="">Todas las categorías</option></select>
-    <div class="spacer"></div>
-    <label style="font-size:.8rem;color:var(--muted)">Ajustar precios
-      <input id="i-ajuste" type="number" step="0.5" style="width:72px" placeholder="%">
+    <input id="f-buscar" placeholder="Buscar: térmica 16 abb…" style="flex:1;min-width:200px" autocomplete="off">
+    <button class="btn primary" id="b-agregar">+ Material</button>
+    <button class="btn sm" id="b-expandir">Expandir</button>
+    <button class="btn sm" id="b-contraer">Contraer</button>
+    <label style="font-size:.8rem;color:var(--muted)">Ajustar estimados
+      <input id="i-ajuste" type="number" step="0.5" style="width:66px;padding:5px 7px" placeholder="%">
       <button class="btn sm" id="b-ajustar">Aplicar</button></label>
   </div>
-  <table><thead><tr>
-    <th style="width:26%">Ítem</th><th style="width:14%">Categoría</th>
-    <th style="width:8%">Unidad</th><th style="width:15%">Precio estimado</th>
-    <th style="width:17%">Link de referencia</th>
-    <th style="width:8%;text-align:center">Orden</th><th class="acc"></th>
-  </tr></thead><tbody id="cuerpo"></tbody></table>
+  <div id="cuerpo"></div>
 </main>
+</div>
 <div class="ov" id="ov-item"><div class="dlg">
-  <h2 id="d-titulo">Agregar ítem</h2>
-  <label for="d-nombre">Nombre</label>
-  <input id="d-nombre" placeholder="Ej.: Cinta aisladora 20 m" autocomplete="off">
-  <label for="d-cat">Categoría</label>
-  <select id="d-cat"></select>
+  <h2 id="d-titulo">Agregar material</h2>
+  <label for="d-nombre" id="d-l-nombre">Nombre</label>
+  <input id="d-nombre" autocomplete="off">
+  <div class="fila2" id="d-variante">
+    <div><label for="d-medida">Medida / valor</label>
+      <input id="d-medida" placeholder="C16; C20; C25" autocomplete="off">
+      <div class="hint">Varias de una vez: separalas con ";"</div></div>
+    <div><label for="d-marca">Marca</label><input id="d-marca" list="d-marcas" autocomplete="off"><datalist id="d-marcas"></datalist></div>
+  </div>
+  <div class="fila2">
+    <div><label for="d-cat">Categoría</label><select id="d-cat"></select></div>
+    <div><label for="d-sub">Subcategoría</label><input id="d-sub" list="d-subs" placeholder="Ej.: Térmicas" autocomplete="off"><datalist id="d-subs"></datalist></div>
+  </div>
   <input id="d-cat-nueva" placeholder="Nombre de la categoría nueva" style="display:none;margin-top:6px" autocomplete="off">
   <div class="fila2">
     <div><label for="d-unidad">Unidad de medida</label>
       <input id="d-unidad" list="d-unidades" placeholder="u, m, rollo…" autocomplete="off">
       <datalist id="d-unidades"><option>u</option><option>m</option><option>rollo</option><option>caja</option>
         <option>par</option><option>kg</option><option>jgo</option><option>m²</option></datalist></div>
-    <div><label for="d-precio">Precio estimado ($)</label>
-      <input id="d-precio" type="number" step="1" min="0" placeholder="opcional"></div>
+    <div><label for="d-precio">Precio ($)</label>
+      <input id="d-precio" type="number" step="any" min="0" placeholder="opcional"></div>
   </div>
+  <div id="d-compra"><label for="d-cant">Si lo compraste: cantidad que entra al stock</label>
+    <input id="d-cant" type="number" step="any" min="0" placeholder="opcional"></div>
   <label for="d-link">Link de referencia</label>
   <input id="d-link" placeholder="https://… (opcional)" autocomplete="off">
+  <div class="vista" id="d-vista"></div>
   <div class="err" id="d-err"></div>
-  <div class="pie"><button class="btn ghost" id="d-cancelar" style="color:var(--ink);border-color:var(--line)">Cancelar</button>
+  <div class="pie"><button class="btn" id="d-cancelar">Cancelar</button>
     <button class="btn primary" id="d-ok">Agregar</button></div>
+</div></div>
+<div class="ov" id="ov-compra"><div class="dlg chico">
+  <h2>Cargar compra al stock</h2>
+  <div id="c-item" style="font-size:.86rem"></div>
+  <div class="fila2">
+    <div><label for="c-cant" id="c-l-cant">Cantidad</label><input id="c-cant" type="number" step="any" min="0"></div>
+    <div><label for="c-precio">Precio unitario ($)</label><input id="c-precio" type="number" step="any" min="0"></div>
+  </div>
+  <div class="err" id="c-err"></div>
+  <div class="pie"><button class="btn" id="c-cancelar">Cancelar</button><button class="btn primary" id="c-ok">Cargar</button></div>
 </div></div>
 <div id="toast"></div>
 <script src="/latido.js"></script>
@@ -127,6 +169,7 @@ const CATEGORIAS = ["Accesorios de tablero","Puesta a tierra","Canalización ext
                     "Fijación y tornillería","Cables y caños","Otros"];
 const $ = id => document.getElementById(id);
 let lista = null;
+let stock = {};                       // id del ítem -> {cantidad, precio} (del stock propio)
 const api = async (r,o={}) => {
   const res = await fetch(r,{headers:{'Content-Type':'application/json'},...o});
   const d = await res.json().catch(()=>({}));
@@ -136,116 +179,296 @@ function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';
   clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);}
 const esc = s => (s==null?'':String(s)).replace(/[&<>"]/g,
   c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const plata = n => (n||0).toLocaleString('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0});
+const plata = n => '$ ' + n.toLocaleString('es-AR',{maximumFractionDigits:2});
+const norm = t => String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const catDe = i => i.categoria || 'Otros';
+const subDe = i => i.subcategoria || '';
 
-async function cargar(){
-  lista = await api('/api/materiales');
-  actualizarSelectorCategorias();
-  pintar();
+/* ---------- guardado automático ---------- */
+let pendiente = false, enviando = null, timer = null;
+function estado(texto, mal){ $('estado').textContent = texto; $('estado').classList.toggle('mal', !!mal); }
+function programar(){
+  pendiente = true; estado('Guardando…');
+  clearTimeout(timer); timer = setTimeout(guardar, 350);
 }
+async function guardar(){
+  clearTimeout(timer);
+  while(enviando) await enviando;
+  if(!pendiente) return;
+  pendiente = false;
+  enviando = (async () => {
+    try{
+      const r = await api('/api/materiales', {method:'POST', body: JSON.stringify(lista)});
+      lista.actualizadoEl = r.actualizadoEl;
+      if(!pendiente) estado('✓ Guardado');
+    }catch(e){
+      pendiente = true; estado('No se pudo guardar, reintentando…', true);
+      timer = setTimeout(guardar, 3000);
+    }
+  })();
+  await enviando; enviando = null;
+}
+// si se cierra la ventana con algo sin mandar, sale igual
+window.addEventListener('pagehide', () => {
+  if(!lista || !(pendiente || enviando)) return;
+  fetch('/api/materiales', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json'}, body: JSON.stringify(lista)});
+});
+
+/* ---------- deshacer ---------- */
+const historial = [];
+function recordar(){
+  const foto = JSON.stringify(lista.items);
+  if(historial[historial.length-1] !== foto) historial.push(foto);
+  if(historial.length > 60) historial.shift();
+  $('b-deshacer').disabled = false;
+}
+function deshacer(){
+  const actual = JSON.stringify(lista.items);
+  let foto;
+  do{ foto = historial.pop(); }while(foto === actual);
+  $('b-deshacer').disabled = !historial.length;
+  if(!foto) return;
+  lista.items = JSON.parse(foto);
+  programar(); pintar(); toast('Cambio deshecho');
+}
+
+/* ---------- datos y orden ---------- */
 function todasLasCategorias(){
-  const extra = [...new Set((lista.items||[]).map(i => i.categoria || 'Otros'))]
-    .filter(c => !CATEGORIAS.includes(c)).sort();
+  const extra = [...new Set(lista.items.map(catDe))].filter(c => !CATEGORIAS.includes(c)).sort();
   return [...CATEGORIAS, ...extra];
 }
-function actualizarSelectorCategorias(){
-  $('f-cat').innerHTML = '<option value="">Todas las categorías</option>' +
-    todasLasCategorias().map(c=>`<option>${esc(c)}</option>`).join('');
+// lo que se ve: por categoría; primero los sueltos y después cada subcategoría junta
+function arbol(){
+  return todasLasCategorias().map(cat => {
+    const items = lista.items.filter(i => catDe(i) === cat);
+    const subs = new Map([['', []]]);
+    items.forEach(i => { if(!subs.has(subDe(i))) subs.set(subDe(i), []); subs.get(subDe(i)).push(i); });
+    return {cat, total: items.length, subs: [...subs].filter(([, a]) => a.length)};
+  });
 }
-function visibles(){
-  const q = $('f-buscar').value.trim().toLowerCase(), c = $('f-cat').value;
-  return lista.items.filter(i =>
-    (!q || (i.item||'').toLowerCase().includes(q)) && (!c || (i.categoria||'Otros') === c));
+// deja lista.items en ese mismo orden (así lo ven también las demás pantallas)
+function normalizar(){
+  lista.items = arbol().flatMap(c => c.subs.flatMap(([, a]) => a));
+  lista.items.forEach((i, n) => i.orden = n);
 }
-function itemsDeCategoria(cat){
-  return lista.items.filter(i => (i.categoria||'Otros') === cat)
-    .sort((a,b) => (a.orden??0) - (b.orden??0));
+function mover(ids, cat, sub, refId, despues){
+  recordar();
+  const movidos = lista.items.filter(i => ids.includes(i.id));
+  const resto = lista.items.filter(i => !ids.includes(i.id));
+  movidos.forEach(i => { i.categoria = cat; if(sub !== null) i.subcategoria = sub; });
+  let pos = refId ? resto.findIndex(i => i.id === refId) : -1;
+  if(pos < 0) pos = resto.length; else if(despues) pos++;
+  resto.splice(pos, 0, ...movidos);
+  lista.items = resto; normalizar(); programar(); pintar();
+}
+
+/* ---------- pantalla ---------- */
+let abiertas = new Set(), cerradas = new Set();       // subcategorías abiertas / categorías cerradas
+try{ const g = JSON.parse(localStorage.getItem('fy_mat_vista') || '{}');
+  abiertas = new Set(g.abiertas || []); cerradas = new Set(g.cerradas || []); }catch(e){}
+const recordarVista = () => localStorage.setItem('fy_mat_vista', JSON.stringify({abiertas:[...abiertas], cerradas:[...cerradas]}));
+const clave = (cat, sub) => cat + '|' + sub;
+const palabras = () => norm($('f-buscar').value).split(/\s+/).filter(Boolean);
+function coincide(i, q){
+  const h = norm([i.item, i.categoria, i.subcategoria, i.marca, i.medida].join(' '));
+  return q.every(w => h.includes(w));
+}
+function fila(i, repetidos){
+  const s = stock[i.id] || {};
+  const link = /^https?:\/\//i.test(i.link || '') ? `<a href="${esc(i.link)}" target="_blank" rel="noopener" title="Abrir link de referencia">↗</a>` : '';
+  const precio = s.precio != null
+    ? `<span class="tag" title="Precio de la última compra cargada en stock">stock</span>${plata(s.precio)}`
+    : `<input data-c="precioEstimado" type="number" step="any" value="${i.precioEstimado||''}" placeholder="estimado" title="Precio estimado: todavía no hay compras en stock">`;
+  return `<div class="fila" data-id="${esc(i.id)}">
+    <span class="asa" title="Arrastrar para mover">⠿</span>
+    <span class="nombre"><input data-c="item" value="${esc(i.item)}" title="${esc(i.item)}">${repetidos[norm(i.item).trim()] > 1 ? '<span class="tag-warn" title="Hay otro ítem con el mismo nombre">DUPLICADO</span>' : ''}</span>
+    <input data-c="unidad" value="${esc(i.unidad||'u')}" title="Unidad">
+    <span class="stk">${s.cantidad != null ? s.cantidad.toLocaleString('es-AR') + ' en stock' : ''}</span>
+    <span class="precio">${precio}</span>
+    <span class="acc">${link}</span>
+    <span class="acc"><button data-a="compra" title="Cargar una compra al stock">＋$</button><button data-a="variante" title="Agregar una variante (otra medida o marca)">⧉</button><button data-a="editar" title="Editar">✎</button><button class="del" data-a="borrar" title="Borrar">×</button></span>
+  </div>`;
 }
 function pintar(){
-  const catsVisibles = new Set(visibles().map(i => i.categoria||'Otros'));
-  const cats = todasLasCategorias().filter(c => catsVisibles.has(c));
-  const conteoNombres = {};
-  for(const i of lista.items){
-    const k = (i.item||'').trim().toLowerCase();
-    conteoNombres[k] = (conteoNombres[k]||0) + 1;
-  }
-  $('cuerpo').innerHTML = cats.map(cat => {
-    const arr = itemsDeCategoria(cat).filter(i => visibles().includes(i));
-    return `<tr class="grupo"><td colspan="7">${esc(cat)} · ${arr.length}</td></tr>` +
-      arr.map((i, idx) => {
-        const dup = conteoNombres[(i.item||'').trim().toLowerCase()] > 1;
-        const opciones = todasLasCategorias();
-        return `<tr data-id="${i.id}">
-        <td><input data-c="item" value="${esc(i.item)}">
-          ${dup?'<span class="tag-warn" title="Otro ítem tiene el mismo nombre -- puede ser un duplicado">POSIBLE DUPLICADO</span>':''}</td>
-        <td><select data-c="categoria">${opciones.map(c=>
-          `<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></td>
-        <td><input data-c="unidad" value="${esc(i.unidad||'u')}"></td>
-        <td class="precio"><input data-c="precioEstimado" type="number" step="1" value="${i.precioEstimado||''}" placeholder="—"></td>
-        <td class="link-cell">
-          <input data-c="link" value="${esc(i.link||'')}" placeholder="https://...">
-          ${i.link?`<a href="${esc(i.link)}" target="_blank" rel="noopener">abrir ↗</a>`:''}</td>
-        <td class="ord">
-          <button data-subir="${i.id}" ${idx===0?'disabled':''} title="Subir">▲</button>
-          <button data-bajar="${i.id}" ${idx===arr.length-1?'disabled':''} title="Bajar">▼</button>
-        </td>
-        <td class="acc"><button class="ed" data-editar="${i.id}" title="Editar en una ventana">✎</button><button data-borrar="${i.id}" title="Borrar">×</button></td>
-      </tr>`;}).join('');
-  }).join('') || '<tr><td colspan="7" style="color:var(--muted);padding:18px">Nada coincide.</td></tr>';
+  const q = palabras();
+  const repetidos = {};
+  lista.items.forEach(i => { const k = norm(i.item).trim(); repetidos[k] = (repetidos[k]||0) + 1; });
+  const datos = arbol();
+  $('indice').innerHTML = datos.filter(c => c.total).map(c => `<button data-cat="${esc(c.cat)}">${esc(c.cat)}<span>${c.total}</span></button>`).join('');
+  $('cuerpo').innerHTML = datos.map(c => {
+    const subs = c.subs.map(([sub, a]) => [sub, q.length ? a.filter(i => coincide(i, q)) : a]).filter(([, a]) => a.length);
+    if(!subs.length) return '';
+    const catAbierta = q.length || !cerradas.has(c.cat);
+    return `<section class="cat" data-cat="${esc(c.cat)}">
+      <div class="cab cab-cat" data-cat="${esc(c.cat)}"><span class="fle">${catAbierta?'▼':'▶'}</span>${esc(c.cat)}
+        <small>${subs.reduce((n,[,a]) => n + a.length, 0)}</small><span class="spacer"></span>
+        <button class="mini" data-a="nuevo" title="Agregar en esta categoría">＋</button></div>
+      ${!catAbierta ? '' : subs.map(([sub, a]) => {
+        if(!sub) return a.map(i => fila(i, repetidos)).join('');
+        const abierta = q.length || abiertas.has(clave(c.cat, sub));
+        return `<div class="cab cab-sub" draggable="true" data-cat="${esc(c.cat)}" data-sub="${esc(sub)}">
+            <span class="fle">${abierta?'▼':'▶'}</span>${esc(sub)} <small>${a.length}</small><span class="spacer"></span>
+            <button class="mini" data-a="nuevo" title="Agregar en esta subcategoría">＋</button>
+            <button class="mini" data-a="renombrar" title="Cambiar el nombre de la subcategoría">✎</button></div>
+          ${abierta ? `<div class="sub-items">${a.map(i => fila(i, repetidos)).join('')}</div>` : ''}`;
+      }).join('')}
+    </section>`;
+  }).join('') || '<div class="vacio">Nada coincide.</div>';
+  const conPrecio = lista.items.filter(i => (stock[i.id]||{}).precio != null || i.precioEstimado > 0).length;
+  $('h-sub').textContent = `${lista.items.length} ítems · ${conPrecio} con precio`;
+}
+const porId = id => lista.items.find(x => x.id === id);
 
-  $('cuerpo').querySelectorAll('[data-c]').forEach(n => n.onchange = () => {
-    const id = n.closest('tr').dataset.id;
-    const it = lista.items.find(x=>x.id===id);
-    it[n.dataset.c] = n.dataset.c==='precioEstimado' ? (n.value===''?null:parseFloat(n.value)) : n.value;
-    if(n.dataset.c === 'categoria'){
-      it.orden = itemsDeCategoria(it.categoria).length;
-      pintar();
-    } else if(n.dataset.c === 'link'){
-      pintar();
+$('cuerpo').addEventListener('focusin', e => { if(e.target.dataset.c) recordar(); });
+// se guarda mientras se escribe, no al salir del campo
+$('cuerpo').addEventListener('input', e => {
+  const c = e.target.dataset.c; if(!c) return;
+  const it = porId(e.target.closest('.fila').dataset.id);
+  if(c === 'precioEstimado') it[c] = e.target.value === '' ? null : parseFloat(e.target.value);
+  else if(c === 'item'){ if(!e.target.value.trim()) return; it[c] = e.target.value; }   // un nombre vacío no se guarda
+  else it[c] = e.target.value;
+  programar();
+});
+$('cuerpo').addEventListener('change', e => {
+  if(e.target.dataset.c === 'item' && !e.target.value.trim()) e.target.value = porId(e.target.closest('.fila').dataset.id).item;
+});
+$('cuerpo').addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'), cab = e.target.closest('.cab');
+  if(b){
+    if(b.dataset.a === 'nuevo') return abrirDialogo(null, {categoria: cab.dataset.cat, subcategoria: cab.dataset.sub || ''});
+    if(b.dataset.a === 'renombrar') return renombrar(cab.dataset.cat, cab.dataset.sub);
+    const it = porId(b.closest('.fila').dataset.id);
+    if(b.dataset.a === 'editar') abrirDialogo(it);
+    else if(b.dataset.a === 'variante') abrirDialogo(null, it);
+    else if(b.dataset.a === 'compra') abrirCompra(it);
+    else if(b.dataset.a === 'borrar'){
+      const s = stock[it.id] || {};
+      if(!confirm(`¿Borrar "${it.item}" del catálogo?` + (s.cantidad > 0 ? `\nOjo: tiene ${s.cantidad} en stock.` : ''))) return;
+      recordar(); lista.items = lista.items.filter(x => x.id !== it.id); programar(); pintar();
     }
-  });
-  $('cuerpo').querySelectorAll('[data-editar]').forEach(n => n.onclick = () =>
-    abrirDialogo(lista.items.find(x => x.id === n.dataset.editar)));
-  $('cuerpo').querySelectorAll('[data-borrar]').forEach(n => n.onclick = () => {
-    if(!confirm('¿Borrar este ítem del catálogo? Ya no se va a poder elegir en ninguna obra nueva.')) return;
-    lista.items = lista.items.filter(x=>x.id!==n.dataset.borrar);
-    pintar();
-  });
-  $('cuerpo').querySelectorAll('[data-subir],[data-bajar]').forEach(n => n.onclick = () => {
-    const id = n.dataset.subir || n.dataset.bajar;
-    const it = lista.items.find(x=>x.id===id);
-    const hermanos = itemsDeCategoria(it.categoria);
-    const pos = hermanos.indexOf(it);
-    const vecino = hermanos[n.dataset.subir ? pos-1 : pos+1];
-    if(!vecino) return;
-    [it.orden, vecino.orden] = [vecino.orden ?? 0, it.orden ?? 0];
-    pintar();
-  });
-  actualizarTotalizador();
+    return;
+  }
+  if(cab && !palabras().length){
+    const set = cab.dataset.sub ? abiertas : cerradas, k = cab.dataset.sub ? clave(cab.dataset.cat, cab.dataset.sub) : cab.dataset.cat;
+    set.has(k) ? set.delete(k) : set.add(k);
+    recordarVista(); pintar();
+  }
+});
+function renombrar(cat, sub){
+  const nuevo = prompt('Nombre de la subcategoría (vacío = dejar los ítems sueltos)', sub);
+  if(nuevo === null || nuevo.trim() === sub) return;
+  recordar();
+  lista.items.filter(i => catDe(i) === cat && subDe(i) === sub).forEach(i => i.subcategoria = nuevo.trim());
+  abiertas.add(clave(cat, nuevo.trim())); recordarVista(); normalizar(); programar(); pintar();
 }
-function actualizarTotalizador(){
-  const conPrecio = lista.items.filter(i=>i.precioEstimado>0).length;
-  $('h-sub').textContent = `${lista.items.length} ítems · ${conPrecio} con precio estimado` +
-    (lista.actualizadoEl ? ` · actualizado ${new Date(lista.actualizadoEl).toLocaleDateString('es-AR')}` : '');
+$('indice').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  cerradas.delete(b.dataset.cat); recordarVista(); $('f-buscar').value = ''; pintar();
+  document.querySelector(`section.cat[data-cat="${CSS.escape(b.dataset.cat)}"]`).scrollIntoView({behavior:'smooth', block:'start'});
+};
+
+/* ---------- arrastrar y soltar ---------- */
+let arrastre = null;                  // {id} (un ítem) o {cat, sub} (una subcategoría entera)
+// la fila sólo se arrastra desde ⠿, para poder seleccionar texto en los campos
+document.addEventListener('mousedown', e => { const f = e.target.closest('.fila'); if(f) f.draggable = e.target.classList.contains('asa'); });
+$('cuerpo').addEventListener('dragstart', e => {
+  const f = e.target.closest('.fila'), s = e.target.closest('.cab-sub');
+  arrastre = f ? {id: f.dataset.id} : s ? {cat: s.dataset.cat, sub: s.dataset.sub} : null;
+  if(!arrastre) return;
+  e.dataTransfer.setData('text/plain', 'material'); e.dataTransfer.effectAllowed = 'move';
+  (f || s).classList.add('arrastrando');
+});
+function destino(e){
+  if(!arrastre) return null;
+  const el = e.target.closest('.fila, .cab, aside button');
+  if(!el) return null;
+  const r = el.getBoundingClientRect(), despues = e.clientY > r.top + r.height / 2;
+  if(el.classList.contains('fila')){
+    if(arrastre.sub !== undefined || el.dataset.id === arrastre.id) return null;
+    return {el, clase: despues ? 'drop-despues' : 'drop-antes', ref: porId(el.dataset.id), despues};
+  }
+  return {el, clase:'drop-dentro', cat: el.dataset.cat, sub: el.dataset.sub, despues};
 }
-// ---- ventana de alta / edición de un ítem
+function limpiarMarcas(){ document.querySelectorAll('.drop-antes,.drop-despues,.drop-dentro').forEach(n => n.classList.remove('drop-antes','drop-despues','drop-dentro')); }
+function soltar(e){
+  const d = destino(e); if(!d) return;
+  e.preventDefault();
+  const a = arrastre; arrastre = null; limpiarMarcas();
+  if(a.id){
+    if(d.ref) return mover([a.id], catDe(d.ref), subDe(d.ref), d.ref.id, d.despues);
+    // sobre una subcategoría entra en ella; sobre una categoría conserva la suya
+    if(d.sub){ abiertas.add(clave(d.cat, d.sub)); recordarVista(); }
+    else { cerradas.delete(d.cat); const it = porId(a.id); if(subDe(it)) abiertas.add(clave(d.cat, subDe(it))); recordarVista(); }
+    return mover([a.id], d.cat, d.sub === undefined ? null : d.sub);
+  }
+  if(d.cat === a.cat && d.sub === a.sub) return;
+  const ids = lista.items.filter(i => catDe(i) === a.cat && subDe(i) === a.sub).map(i => i.id);
+  if(d.sub){                                   // antes o después de otra subcategoría
+    const otros = lista.items.filter(i => catDe(i) === d.cat && subDe(i) === d.sub);
+    return mover(ids, d.cat, a.sub, otros[d.despues ? otros.length - 1 : 0].id, d.despues);
+  }
+  mover(ids, d.cat, a.sub);
+}
+[$('cuerpo'), $('indice')].forEach(zona => {
+  zona.addEventListener('dragover', e => { const d = destino(e); limpiarMarcas(); if(d){ e.preventDefault(); d.el.classList.add(d.clase); } });
+  zona.addEventListener('drop', soltar);
+});
+document.addEventListener('dragend', () => { arrastre = null; limpiarMarcas(); document.querySelectorAll('.arrastrando').forEach(n => n.classList.remove('arrastrando')); });
+document.addEventListener('dragover', e => {           // desplazar la página al arrastrar cerca del borde
+  if(!arrastre) return;
+  if(e.clientY < 90) window.scrollBy(0, -14); else if(e.clientY > innerHeight - 60) window.scrollBy(0, 14);
+});
+
+/* ---------- ventana de alta / edición ---------- */
 let editando = null;           // ítem que se está editando (null = alta)
 const NUEVA = '__nueva__';
-function abrirDialogo(it){
+// separa por ";" o por ", " -- una coma sin espacio es decimal (2,5 mm)
+const medidas = () => $('d-medida').value.split(/;|,\s+/).map(m => m.trim()).filter(Boolean);
+const nombresNuevos = () => {
+  const base = $('d-nombre').value.trim(), marca = $('d-marca').value.trim();
+  return (medidas().length ? medidas() : ['']).map(m => ({medida: m, marca, item: [base, m, marca].filter(Boolean).join(' ')}));
+};
+const existe = nombre => lista.items.some(i => norm(i.item).trim() === norm(nombre).trim());
+function vistaPrevia(){
+  if(editando){ $('d-vista').innerHTML = ''; return; }
+  const varios = nombresNuevos();
+  $('d-compra').style.display = varios.length > 1 ? 'none' : '';
+  $('d-vista').innerHTML = !$('d-nombre').value.trim() ? '' : (varios.length > 1 ? `Se van a crear ${varios.length}:` : 'Se va a crear:') +
+    varios.map(v => `<div><b>${esc(v.item)}</b>${existe(v.item) ? ' -- ya existe, no se duplica' : ''}</div>`).join('');
+}
+function llenarSubs(){
+  const cat = $('d-cat').value;
+  $('d-subs').innerHTML = [...new Set(lista.items.filter(i => cat === NUEVA || catDe(i) === cat).map(subDe).filter(Boolean))]
+    .map(s => `<option value="${esc(s)}">`).join('');
+}
+// it = ítem a editar; molde = de dónde sale un alta (categoría, o un ítem para hacer una variante)
+function abrirDialogo(it, molde){
   editando = it || null;
-  $('d-titulo').textContent = it ? 'Editar ítem' : 'Agregar ítem';
+  const src = it || molde || {};
+  $('d-titulo').textContent = it ? 'Editar material' : (molde && molde.item ? 'Agregar variante' : 'Agregar material');
   $('d-ok').textContent = it ? 'Guardar cambios' : 'Agregar';
+  $('d-l-nombre').textContent = it ? 'Nombre' : 'Nombre (sin la medida ni la marca)';
+  $('d-nombre').placeholder = it ? '' : 'Ej.: Térmica monofásica';
+  $('d-variante').style.display = it ? 'none' : '';
+  $('d-compra').style.display = it ? 'none' : '';
   const cats = todasLasCategorias();
   $('d-cat').innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('')
     + `<option value="${NUEVA}">＋ Nueva categoría…</option>`;
-  const actual = it ? (it.categoria || 'Otros') : $('f-cat').value;
-  $('d-cat').value = cats.includes(actual) ? actual : cats[0];
+  $('d-cat').value = cats.includes(src.categoria) ? src.categoria : 'Otros';
   $('d-cat-nueva').style.display = 'none'; $('d-cat-nueva').value = '';
-  $('d-nombre').value = it ? (it.item || '') : '';
-  $('d-unidad').value = it ? (it.unidad || 'u') : 'u';
-  $('d-precio').value = it && it.precioEstimado ? it.precioEstimado : '';
+  $('d-nombre').value = it ? it.item : (src.nombreBase || src.item || '');
+  $('d-sub').value = src.subcategoria || '';
+  $('d-medida').value = ''; $('d-marca').value = it ? '' : (src.marca || '');
+  $('d-marcas').innerHTML = [...new Set(lista.items.map(i => i.marca).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('');
+  $('d-unidad').value = src.unidad || 'u';
+  const conStock = it && (stock[it.id]||{}).precio != null;
+  $('d-precio').disabled = !!conStock;
+  $('d-precio').title = conStock ? 'Sale de la última compra cargada en stock' : '';
+  $('d-precio').value = conStock ? stock[it.id].precio : (it && it.precioEstimado) || '';
+  $('d-cant').value = '';
   $('d-link').value = it ? (it.link || '') : '';
   $('d-err').textContent = '';
+  llenarSubs(); vistaPrevia();
   $('ov-item').classList.add('on');
   $('d-nombre').focus(); $('d-nombre').select();
 }
@@ -254,36 +477,49 @@ $('d-cat').onchange = () => {
   const nueva = $('d-cat').value === NUEVA;
   $('d-cat-nueva').style.display = nueva ? '' : 'none';
   if(nueva) $('d-cat-nueva').focus();
+  llenarSubs();
 };
+['d-nombre','d-medida','d-marca'].forEach(id => $(id).addEventListener('input', vistaPrevia));
 async function aceptarDialogo(){
   const err = m => { $('d-err').textContent = m; };
-  const nombre = $('d-nombre').value.trim();
-  if(!nombre) return err('Escribí el nombre del ítem.');
+  if(!$('d-nombre').value.trim()) return err('Escribí el nombre del material.');
   let cat = $('d-cat').value;
   if(cat === NUEVA){
     const nueva = $('d-cat-nueva').value.trim();
     if(!nueva) return err('Escribí el nombre de la categoría nueva.');
     cat = todasLasCategorias().find(c => c.toLowerCase() === nueva.toLowerCase()) || nueva;
   }
+  let sub = $('d-sub').value.trim();
+  const igual = lista.items.find(i => norm(subDe(i)) === norm(sub));     // "termicas" = "Térmicas"
+  if(sub && igual) sub = subDe(igual);
   const precioTxt = $('d-precio').value.trim();
   const precio = precioTxt === '' ? null : parseFloat(precioTxt);
   if(precio !== null && (isNaN(precio) || precio < 0)) return err('El precio tiene que ser un número positivo.');
-  const dato = {item:nombre, categoria:cat, unidad:$('d-unidad').value.trim() || 'u',
-                precioEstimado:precio, link:$('d-link').value.trim()};
-  if(editando){
-    const cambioCat = (editando.categoria || 'Otros') !== cat;
-    Object.assign(editando, dato);
-    if(cambioCat) editando.orden = itemsDeCategoria(cat).length;
-  } else {
-    lista.items.push({id:'mt_'+Date.now().toString(36), ...dato, orden:itemsDeCategoria(cat).length});
+  const comun = {categoria:cat, subcategoria:sub, unidad:$('d-unidad').value.trim() || 'u', link:$('d-link').value.trim()};
+  const cantidad = parseFloat($('d-cant').value) || 0;
+  let nuevos = [];
+  if(!editando){
+    nuevos = nombresNuevos().filter(v => !existe(v.item)).map((v, n) => ({
+      id: 'mt_' + Date.now().toString(36) + '_' + n, ...comun, item: v.item, precioEstimado: precio,
+      nombreBase: $('d-nombre').value.trim(), marca: v.marca, medida: v.medida}));
+    if(!nuevos.length) return err('Eso ya está en la lista.');
   }
-  try{
-    lista = await api('/api/materiales',{method:'POST',body:JSON.stringify(lista)});
-  }catch(e){ return err(e.message); }
-  const eraAlta = !editando;
-  cerrarDialogo();
-  actualizarSelectorCategorias(); pintar();
-  toast(eraAlta ? `"${nombre}" agregado en ${cat}` : 'Cambios guardados');
+  recordar();
+  const alta = !editando;
+  if(editando){
+    const cambio = catDe(editando) !== cat || subDe(editando) !== sub;
+    const precioBloqueado = $('d-precio').disabled;
+    Object.assign(editando, comun, {item: $('d-nombre').value.trim()});
+    if(!precioBloqueado) editando.precioEstimado = precio;
+    if(cambio){ lista.items.splice(lista.items.indexOf(editando), 1); lista.items.push(editando); }
+  } else {
+    lista.items.push(...nuevos);
+  }
+  normalizar();
+  cerradas.delete(cat); if(sub) abiertas.add(clave(cat, sub)); recordarVista();
+  cerrarDialogo(); programar(); pintar();
+  if(alta && cantidad > 0 && nuevos.length === 1) await comprar(nuevos[0], cantidad, precio);
+  else if(alta) toast(nuevos.length > 1 ? `${nuevos.length} materiales agregados en ${cat}` : `"${nuevos[0].item}" agregado en ${cat}`);
 }
 $('b-agregar').onclick = () => abrirDialogo(null);
 $('d-ok').onclick = aceptarDialogo;
@@ -291,29 +527,76 @@ $('d-cancelar').onclick = cerrarDialogo;
 $('ov-item').addEventListener('mousedown', e => { if(e.target === $('ov-item')) cerrarDialogo(); });
 $('ov-item').addEventListener('keydown', e => {
   if(e.key === 'Escape') cerrarDialogo();
-  else if(e.key === 'Enter' && e.target.tagName !== 'SELECT') aceptarDialogo();
+  else if(e.key === 'Enter' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'BUTTON') aceptarDialogo();
 });
+
+/* ---------- compras al stock ---------- */
+function aplicarStock(d){
+  stock = {};
+  d.items.forEach(i => stock[i.id] = {precio: i.ultimoPrecio});
+  d.resumen.forEach(r => (stock[r.itemId] ||= {}).cantidad = r.cantidad);
+}
+async function comprar(it, cantidad, precio){
+  try{
+    await guardar();                     // el ítem tiene que existir antes de moverlo en el stock
+    aplicarStock(await api('/api/stock/movimientos', {method:'POST', body: JSON.stringify(
+      {tipo:'reposicion', itemId: it.id, cantidad, precioUnitario: precio})}));
+    pintar(); toast(`Cargado al stock: ${cantidad} ${it.unidad || 'u'} de "${it.item}"`);
+  }catch(e){ toast(e.message); }
+}
+let comprando = null;
+function abrirCompra(it){
+  comprando = it;
+  const s = stock[it.id] || {};
+  $('c-item').textContent = it.item + (s.cantidad != null ? ` · hay ${s.cantidad} en stock` : '');
+  $('c-l-cant').textContent = `Cantidad (${it.unidad || 'u'})`;
+  $('c-cant').value = ''; $('c-precio').value = ''; $('c-precio').placeholder = s.precio != null ? 'último: ' + s.precio : '';
+  $('c-err').textContent = ''; $('ov-compra').classList.add('on'); $('c-cant').focus();
+}
+const cerrarCompra = () => $('ov-compra').classList.remove('on');
+async function aceptarCompra(){
+  const cant = parseFloat($('c-cant').value), precio = $('c-precio').value.trim() === '' ? null : parseFloat($('c-precio').value);
+  if(!(cant > 0)){ $('c-err').textContent = 'Poné una cantidad mayor que cero.'; return; }
+  cerrarCompra();
+  await comprar(comprando, cant, precio);
+}
+$('c-ok').onclick = aceptarCompra;
+$('c-cancelar').onclick = cerrarCompra;
+$('ov-compra').addEventListener('mousedown', e => { if(e.target === $('ov-compra')) cerrarCompra(); });
+$('ov-compra').addEventListener('keydown', e => {
+  if(e.key === 'Escape') cerrarCompra();
+  else if(e.key === 'Enter' && e.target.tagName !== 'BUTTON') aceptarCompra();
+});
+
+/* ---------- barra ---------- */
 $('b-ajustar').onclick = () => {
   const p = parseFloat($('i-ajuste').value);
   if(!p){ toast('Poné un porcentaje.'); return; }
-  const conPrecio = visibles().filter(i=>i.precioEstimado>0);
-  if(!conPrecio.length){ toast('Ninguno de los visibles tiene precio cargado.'); return; }
-  if(!confirm(`¿Ajustar ${conPrecio.length} precios un ${p}%?`)) return;
+  const q = palabras();
+  const conPrecio = lista.items.filter(i => i.precioEstimado > 0 && (stock[i.id]||{}).precio == null && coincide(i, q));
+  if(!conPrecio.length){ toast('Ninguno de los visibles tiene precio estimado (los de stock no se ajustan).'); return; }
+  if(!confirm(`¿Ajustar ${conPrecio.length} precios estimados un ${p}%?`)) return;
+  recordar();
   conPrecio.forEach(i => i.precioEstimado = Math.round(i.precioEstimado * (1 + p/100)));
   $('i-ajuste').value = '';
-  pintar(); toast(`${conPrecio.length} precios ajustados`);
+  programar(); pintar(); toast(`${conPrecio.length} precios ajustados`);
 };
-$('b-guardar').onclick = async () => {
-  try{ lista = await api('/api/materiales',{method:'POST',body:JSON.stringify(lista)});
-    pintar(); toast('Catálogo guardado');
-  }catch(e){ toast(e.message); }
-};
-$('b-volver').onclick = () => location.href = '/';
-['f-buscar','f-cat'].forEach(id => $(id).addEventListener('input', pintar));
+$('b-expandir').onclick = () => { cerradas.clear(); arbol().forEach(c => c.subs.forEach(([s]) => abiertas.add(clave(c.cat, s)))); recordarVista(); pintar(); };
+$('b-contraer').onclick = () => { abiertas.clear(); recordarVista(); pintar(); };
+$('b-deshacer').onclick = deshacer;
+$('b-volver').onclick = async () => { await guardar(); location.href = '/'; };
+$('f-buscar').addEventListener('input', pintar);
 document.addEventListener('keydown', e => {
-  if((e.ctrlKey||e.metaKey) && e.key==='s'){ e.preventDefault(); $('b-guardar').click(); }
+  if(!(e.ctrlKey||e.metaKey)) return;
+  if(e.key === 's'){ e.preventDefault(); guardar(); }
+  else if(e.key === 'z' && e.target.tagName !== 'INPUT'){ e.preventDefault(); deshacer(); }
 });
-cargar().catch(e => toast(e.message));
+(async () => {
+  lista = await api('/api/materiales');
+  await api('/api/stock').then(aplicarStock).catch(() => toast('No se pudo leer el stock.'));
+  lista.items.sort((a,b) => (a.orden??0) - (b.orden??0));
+  normalizar(); pintar(); $('f-buscar').focus();
+})().catch(e => toast(e.message));
 </script>
 </body>
 </html>

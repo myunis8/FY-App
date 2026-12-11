@@ -16,7 +16,7 @@ se crea uno nuevo ahí mismo -- así, obra tras obra, se usan siempre los
 mismos nombres en vez de ir acumulando variantes parecidas.
 """
 from __future__ import annotations
-import json, math, heapq
+import json, math, heapq, re, unicodedata
 from pathlib import Path
 from . import config as cfgmod, caida_tension as ct, canaliza_geom as cg
 
@@ -44,6 +44,28 @@ SEMILLA = [
 ]
 
 
+# subcategoría ("familia") que se le propone a un ítem que todavía no tiene una,
+# según cómo empieza el nombre (sin acentos). Es sólo para agruparlo en pantalla:
+# no cambia el nombre, que es como el cómputo reconoce cada ítem.
+_FAMILIAS = [
+    (r"(termica|interruptor general|interruptor termomagnetico)", "Térmicas"),
+    (r"(diferencial|interruptor diferencial|disyuntor)", "Disyuntores"),
+    (r"protector de tension", "Protectores de tensión"),
+    (r"bornera", "Borneras"),
+    (r"(peine|conector para peine|tapa extremo peine|protector de polos)", "Peines"),
+    (r"puntera", "Punteras"), (r"tablero", "Tableros"), (r"jabalina", "Jabalinas"),
+    (r"caja", "Cajas"), (r"cable", "Cables"), (r"(cano|union)", "Caños y uniones"),
+    (r"prensacable", "Prensacables"), (r"soporte", "Soportes"), (r"(tarugo|taco|kit tarugo)", "Tarugos"),
+    (r"tornillo", "Tornillos"), (r"grampa", "Grampas"), (r"precinto", "Precintos"),
+]
+
+
+def familia_sugerida(nombre: str) -> str:
+    t = unicodedata.normalize("NFD", (nombre or "").strip().lower())
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return next((fam for patron, fam in _FAMILIAS if re.match(patron + r"(e?s)?\b", t)), "")
+
+
 def _ruta() -> Path:
     return cfgmod.DIR_CONFIG / ARCHIVO
 
@@ -66,6 +88,8 @@ def leer() -> dict:
         it.setdefault("link", "")
         it.setdefault("precioEstimado", None)
         it.setdefault("orden", i)
+        if "subcategoria" not in it:              # "" = el usuario lo dejó sin subcategoría
+            it["subcategoria"] = familia_sugerida(it.get("item"))
     return datos
 
 
@@ -83,7 +107,9 @@ def guardar(datos: dict) -> dict:
         else:
             it["precioEstimado"] = None
     cfgmod.DIR_CONFIG.mkdir(parents=True, exist_ok=True)
-    _ruta().write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = _ruta().with_suffix(".tmp")              # se guarda solo a cada rato: nunca dejarlo a medias
+    tmp.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(_ruta())
     return datos
 
 

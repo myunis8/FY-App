@@ -288,13 +288,14 @@ const norm = t => String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-
 function filtrados(){
   const q = norm($('f-item').value).split(/\s+/).filter(Boolean);
   if(itemSel && norm(etiqueta(itemSel)) === norm($('f-item').value)) return datos.items;   // recién elegido: lista completa
-  return datos.items.filter(i => { const h = norm(i.item + ' ' + (i.categoria||'')); return q.every(w => h.includes(w)); });
+  return datos.items.filter(i => { const h = norm(i.item + ' ' + (i.categoria||'') + ' ' + (i.subcategoria||'')); return q.every(w => h.includes(w)); });
 }
 function pintarLista(){
   const lista = filtrados();
   let html = '', cat = null;
   lista.forEach((i, k) => {
-    if(i.categoria !== cat){ cat = i.categoria; html += `<div class="grupo">${esc(cat||'Sin categoría')}</div>`; }
+    const g = [i.categoria || 'Sin categoría', i.subcategoria].filter(Boolean).join(' · ');
+    if(g !== cat){ cat = g; html += `<div class="grupo">${esc(g)}</div>`; }
     const stk = datos.resumen.find(r => r.itemId === i.id);
     html += `<div class="op ${k===resaltado?'sel':''}" data-id="${esc(i.id)}"><span>${esc(i.item)}</span>
       <small>${stk ? cant(stk.cantidad) + ' ' + esc(i.unidad) + ' en stock' : esc(i.unidad)}</small></div>`;

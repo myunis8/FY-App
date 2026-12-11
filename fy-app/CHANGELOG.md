@@ -5,6 +5,9 @@ El formato es una línea por cambio, agrupadas por versión.
 
 ## Sin publicar
 
+- Materiales típicos rediseñado: subcategorías (se proponen solas para lo que ya estaba), arrastrar y soltar para
+  ordenar o mover, alta de varias medidas de una vez, variantes, carga de compras al stock desde la misma pantalla,
+  precio y cantidad del stock a la vista, guardado automático y Deshacer.
 - Ganancia de materiales por obra y por mes (Estadísticas): precio cobrado menos costo de reposición, más los
   sobrantes de la obra. La Lista de materiales de cada obra muestra lo usado del stock, permite cargar el precio
   cobrado y generar el PDF para el cliente. Un sobrante ahora puede llevar precio de referencia (también desde

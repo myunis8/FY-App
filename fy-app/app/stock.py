@@ -216,9 +216,11 @@ def payload(datos: dict | None = None) -> dict:
     datos = datos if datos is not None else leer()
     movs = datos["movimientos"]
     items = []
-    for i in sorted(mat_mod.leer().get("items") or [], key=lambda i: (i.get("categoria") or "", i.get("item") or "")):
+    # mismo orden que en Materiales típicos (categoría y, dentro, el que armó el usuario)
+    for i in sorted(mat_mod.leer().get("items") or [], key=lambda i: (i.get("categoria") or "", i.get("orden") or 0)):
         items.append({"id": i["id"], "item": i["item"], "unidad": i.get("unidad") or "u",
-                      "categoria": i.get("categoria"), "ultimoPrecio": ultimo_precio(movs, i["id"])})
+                      "categoria": i.get("categoria"), "subcategoria": i.get("subcategoria") or "",
+                      "ultimoPrecio": ultimo_precio(movs, i["id"])})
     return {"items": items, "resumen": resumen(datos), "movimientos": listado(datos),
             "alias": datos.get("alias") or {}, "categorias": mat_mod.CATEGORIAS,
             "recargoPct": datos.get("recargoPct") or 0}
