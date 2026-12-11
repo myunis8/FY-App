@@ -124,6 +124,12 @@ td.acc{width:76px;text-align:center;white-space:nowrap}
     <button class="btn primary sm" id="b-pdf">Descargar PDF</button>
   </div>
 
+  <h2>Materiales usados del stock</h2>
+  <div class="nota">Salen de los consumos de stock cargados para esta obra. La ganancia es lo cobrado menos lo que
+    cuesta reponerlo (tu primera compra posterior; hasta entonces el último precio, marcado "provisorio").
+    Los sobrantes cuentan enteros. El PDF para el cliente no muestra costos ni ganancia.</div>
+  <div id="stk-cont"></div>
+
   <h2>Cable a comprar</h2>
   <div class="nota">Marcá qué secciones y colores necesitás reponer (o cable tipo taller/Sintenax, por
   formato). Elegí si lo pedís en rollos o en metros -- vos redondeás la cantidad, esto va tal cual al PDF.</div>
@@ -444,15 +450,79 @@ function guardar(){
   }, 400);
 }
 
+/* ---------------- materiales usados del stock ---------------- */
+let stk = {lineas:[], sobrantes:[]};
+const plata = n => n == null ? '-' : '$ ' + n.toLocaleString('es-AR', {maximumFractionDigits:2});
+const cantStk = n => n.toLocaleString('es-AR', {maximumFractionDigits:3});
+const numStk = t => { const v = parseFloat(String(t).trim().replace(',', '.')); return isNaN(v) ? null : v; };
+async function cargarStock(){
+  stk = await api('/api/stock/obra?obra=' + encodeURIComponent(OBRA_ID));
+  pintarStock();
+}
+async function guardarCobros(precios){
+  try{
+    stk = await api('/api/stock/cobros', {method:'POST', body: JSON.stringify({obraId: OBRA_ID, precios})});
+    pintarStock();
+  }catch(e){ toast(e.message); }
+}
+function pintarStock(){
+  if(!stk.lineas.length && !stk.sobrantes.length){
+    $('stk-cont').innerHTML = '<div class="nota">Todavía no hay consumos ni sobrantes de stock cargados para esta obra (se cargan en Stock, eligiendo la obra).</div>';
+    return;
+  }
+  const total = stk.lineas.reduce((s,l) => s + (l.venta == null ? 0 : l.venta * l.cantidad), 0);
+  const usados = stk.lineas.length ? `
+    <div class="agregar-fila"><span class="nota" style="margin:0">Recargo sobre el precio de lista (%)</span>
+      <input class="cant" id="stk-recargo" inputmode="decimal" value="${String(stk.recargoPct || 0).replace('.', ',')}">
+      <button class="btn sm" id="stk-aplicar">Aplicar a todos</button></div>
+    <table><thead><tr><th>Ítem</th><th style="width:90px">Cant.</th><th style="width:95px">Reposición</th>
+      <th style="width:110px">Cobrado (unit.)</th><th style="width:95px">Subtotal</th><th style="width:105px">Ganancia</th></tr></thead><tbody>${
+    stk.lineas.map(l => `<tr data-i="${esc(l.itemId)}"><td>${esc(l.item)}</td>
+      <td class="num">${cantStk(l.cantidad)} ${esc(l.unidad)}</td><td class="num">${plata(l.costo)}</td>
+      <td class="num"><input inputmode="decimal" value="${l.venta == null ? '' : String(l.venta).replace('.', ',')}"
+        placeholder="cargar" title="Precio de lista al usarlo: ${plata(l.precioBase)}" style="border-color:var(--line)"></td>
+      <td class="num">${l.venta == null ? '-' : plata(l.venta * l.cantidad)}</td>
+      <td class="num">${plata(l.ganancia)}${l.provisorio ? '<div class="nota" style="margin:0">provisorio</div>' : ''}</td></tr>`).join('')}</tbody></table>` : '';
+  const sobran = stk.sobrantes.length ? `<table><thead><tr><th>Sobrante</th><th style="width:90px">Cant.</th>
+      <th style="width:110px">Precio ref.</th><th style="width:105px">Ganancia</th></tr></thead><tbody>${
+    stk.sobrantes.map(s => `<tr><td>${esc(s.item)}</td><td class="num">${cantStk(s.cantidad)} ${esc(s.unidad)}</td>
+      <td class="num">${plata(s.precio)}</td><td class="num">${plata(s.ganancia)}</td></tr>`).join('')}</tbody></table>` : '';
+  $('stk-cont').innerHTML = usados + sobran + `
+    <div class="bloques"><div class="bloque"><b>Cobrado por materiales usados</b><div class="num">${plata(total)}</div></div>
+      <div class="bloque"><b>Ganancia de materiales</b><div class="num">${plata(stk.ganancia)}</div>
+        <div class="chico">${[stk.provisorio ? 'provisoria' : '', stk.sinPrecio ? stk.sinPrecio + ' línea(s) sin precio no suman' : ''].filter(Boolean).join(' · ')}</div></div></div>
+    ${stk.lineas.length ? '<div class="acciones-pdf"><button class="btn primary sm" id="stk-pdf">PDF de materiales utilizados</button></div>' : ''}`;
+  $('stk-cont').querySelectorAll('tr[data-i] input').forEach(inp => inp.onchange = () => {
+    const v = inp.value.trim() === '' ? null : numStk(inp.value);
+    if(inp.value.trim() !== '' && v == null){ toast('Ese precio no es un número.'); pintarStock(); return; }
+    guardarCobros({[inp.closest('tr').dataset.i]: v});
+  });
+  if($('stk-aplicar')) $('stk-aplicar').onclick = () => {
+    const r = numStk($('stk-recargo').value) || 0;
+    guardarCobros(Object.fromEntries(stk.lineas.filter(l => l.precioBase != null)
+      .map(l => [l.itemId, Math.round(l.precioBase * (1 + r / 100) * 100) / 100])));
+  };
+  if($('stk-pdf')) $('stk-pdf').onclick = pdfStock;
+}
+async function pdfStock(){
+  if(stk.lineas.some(l => l.venta == null)){
+    toast('Cargá el precio cobrado de todas las líneas (o usá "Aplicar a todos").'); return; }
+  const o = (await api('/api/obras').catch(() => ({}))).obras?.find(x => x.id === OBRA_ID) || {};
+  mostrarVistaPreviaPdf('/api/stock/pdf-utilizados', 'materiales_utilizados.pdf', {method:'POST',
+    headers:{'Content-Type':'application/json'}, body: JSON.stringify({
+      cliente: o.cliente || '', obra: o.nombre || '', recargoPct: stk.recargoPct || 0,
+      lineas: stk.lineas.map(l => ({item: l.item, unidad: l.unidad, cantidad: l.cantidad, precioBase: l.venta, recargoPct: 0}))})});
+}
+
 /* ---------------- PDF ---------------- */
 $('b-pdf').onclick = () => {
   const precio = $('pdf-precio').checked ? '1' : '0';
   mostrarVistaPreviaPdf(`/api/obras/${OBRA_ID}/materiales.pdf?precio=${precio}`, 'materiales.pdf');
 };
-async function mostrarVistaPreviaPdf(url, nombreArchivo){
+async function mostrarVistaPreviaPdf(url, nombreArchivo, opciones){
   let blob;
   try{
-    const res = await fetch(url);
+    const res = await fetch(url, opciones);
     if(!res.ok) throw new Error((await res.json().catch(()=>({}))).error || 'No se pudo generar el PDF.');
     blob = await res.blob();
   }catch(err){ alert(err.message || 'No se pudo generar el PDF.'); return; }
@@ -480,6 +550,7 @@ async function mostrarVistaPreviaPdf(url, nombreArchivo){
 }
 
 cargar().catch(e => { $('h-sub').textContent = e.message; toast(e.message); });
+if(OBRA_ID) cargarStock().catch(e => toast(e.message));
 </script>
 </body>
 </html>

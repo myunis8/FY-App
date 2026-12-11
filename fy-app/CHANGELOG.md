@@ -5,6 +5,11 @@ El formato es una línea por cambio, agrupadas por versión.
 
 ## Sin publicar
 
+- Ganancia de materiales por obra y por mes (Estadísticas): precio cobrado menos costo de reposición, más los
+  sobrantes de la obra. La Lista de materiales de cada obra muestra lo usado del stock, permite cargar el precio
+  cobrado y generar el PDF para el cliente. Un sobrante ahora puede llevar precio de referencia (también desde
+  FY Manager Lite) sin cambiar el último precio de compra.
+
 - **Home: "Ocultar finalizadas"**, marcado por defecto, esconde las obras en estado Realizado.
 - **Stock y Estadísticas:** el botón "Inicio" pasa a ser "Volver", en naranja. El PDF de materiales utilizados se
   movió junto a "Importar compra" para que se vea.

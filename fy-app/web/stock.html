@@ -149,7 +149,7 @@ td input.minimo{width:96px;border-radius:6px;padding:3px 6px;font-size:.8rem;tex
         <input id="f-nota" placeholder="Proveedor, factura, de qué obra sobró…"></div>
     </div>
     <label class="chk" id="c-sobrante"><input type="checkbox" id="f-sobrante">
-      Es un sobrante de obra (no tiene precio de compra)</label>
+      Es un sobrante de obra (no es una compra)</label>
     <div style="margin-top:14px;display:flex;gap:10px;align-items:center">
       <button class="btn primary" id="b-registrar">Registrar</button>
       <span class="nota" id="n-form"></span>
@@ -342,10 +342,9 @@ function pintarForm(){
     ayuda = `Último precio de reposición: ${plata(it.ultimoPrecio)}. Si lo dejás vacío se usa ese.`;
   else if(it) ayuda = 'Todavía no hay precio para este ítem: si lo dejás vacío se anota que falta cargarlo.';
   else ayuda = rep ? 'Precio de compra. Vacío = se usa el último (o queda "falta precio").' : '';
-  if(rep && $('f-sobrante').checked) ayuda = 'Un sobrante no tiene precio de compra: se usa el último y no lo cambia.';
+  if(rep && $('f-sobrante').checked) ayuda = 'Precio de referencia (vacío = el último). No cambia el último precio de compra. '
+    + 'Elegí la obra: el sobrante suma entero a la ganancia de materiales de esa obra.';
   $('a-precio').textContent = ayuda;
-  $('f-precio').disabled = rep && $('f-sobrante').checked;
-  if($('f-precio').disabled) $('f-precio').value = '';
 }
 document.querySelectorAll('#tipo button').forEach(b => b.onclick = () => { tipo = b.dataset.t; pintarForm(); });
 $('f-sobrante').addEventListener('input', pintarForm);
@@ -359,7 +358,7 @@ $('b-registrar').onclick = async () => {
   const opt = $('f-obra').selectedOptions[0];
   try{
     const r = await api('/api/stock/movimientos', {method:'POST', body: JSON.stringify({
-      tipo, itemId: it.id, cantidad: c, precioUnitario: $('f-precio').disabled ? null : num($('f-precio').value),
+      tipo, itemId: it.id, cantidad: c, precioUnitario: num($('f-precio').value),
       fecha: $('f-fecha').value, sobrante: $('f-sobrante').checked,
       obraId: $('f-obra').value || null, obraNombre: opt && opt.value ? opt.dataset.n : null,
       nota: $('f-nota').value})});
@@ -455,7 +454,7 @@ function pintarMovs(){
     <th class="num">Cantidad</th><th class="num">Precio unit.</th><th>Obra / nota</th><th></th></tr></thead><tbody>${
     lista.map(m => {
       const est = {cargado:'', ultimo:'<span class="tag ok">último</span>', estimado:'<span class="tag est">último actual</span>',
-                   falta:'<span class="tag falta">falta precio</span>'}[m.estadoPrecio] || '';
+                   referencia:'<span class="tag est">referencia</span>', falta:'<span class="tag falta">falta precio</span>'}[m.estadoPrecio] || '';
       return `<tr data-id="${esc(m.id)}"><td>${esc(m.fecha)}</td>
         <td class="${m.tipo==='reposicion'?'rep':'con'}">${m.tipo==='reposicion'?'Reposición':'Consumo'}${m.sobrante?'<span class="tag est">sobrante</span>':''}</td>
         <td>${esc(m.item)}</td><td class="num">${cant(m.cantidad)} ${esc(m.unidad)}</td>
@@ -669,7 +668,13 @@ async function cargarUtilizados(){
   const q = new URLSearchParams({obra: $('pu-obra').value, desde: $('pu-desde').value, hasta: $('pu-hasta').value});
   const r = await api('/api/stock/utilizados?' + q);
   const rg = $('pu-recargo').value;
-  lineasPdf = r.lineas.map(l => ({...l, incluir: true, base: l.precioBase == null ? '' : String(l.precioBase).replace('.', ','), recargo: rg}));
+  const oid = $('pu-obra').value;
+  const guardado = oid ? (await api('/api/stock/obra?obra=' + encodeURIComponent(oid))).lineas : [];
+  lineasPdf = r.lineas.map(l => {
+    const venta = (guardado.find(g => g.itemId === l.itemId) || {}).venta;     // ya cobrado: se respeta ese precio
+    const propio = venta != null && l.precioBase ? String(Math.round((venta / l.precioBase - 1) * 1e6) / 1e4).replace('.', ',') : null;
+    return {...l, incluir: true, base: l.precioBase == null ? '' : String(l.precioBase).replace('.', ','), recargo: propio ?? rg};
+  });
   pintarPdf();
 }
 function pintarPdf(){
@@ -725,8 +730,8 @@ $('pu-generar').onclick = async () => {
   try{
     const r = await fetch('/api/stock/pdf-utilizados', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
       cliente: $('pu-cliente').value.trim(), direccion: $('pu-dir').value.trim(), obra: o && o.value ? o.textContent : '',
-      periodo, notas: $('pu-notas').value, recargoPct: num($('pu-recargo').value) || 0,
-      lineas: inc.map(l => ({item: l.item, unidad: l.unidad, cantidad: l.cantidad, precioBase: num(l.base), recargoPct: num(l.recargo) || 0}))})});
+      obraId: o && o.value ? o.value : '', periodo, notas: $('pu-notas').value, recargoPct: num($('pu-recargo').value) || 0,
+      lineas: inc.map(l => ({itemId: l.itemId, item: l.item, unidad: l.unidad, cantidad: l.cantidad, precioBase: num(l.base), recargoPct: num(l.recargo) || 0}))})});
     if(!r.ok){ const e = await r.json().catch(() => ({})); throw new Error(e.error || 'No se pudo generar el PDF'); }
     const url = URL.createObjectURL(await r.blob());
     $('pu-visor').src = url; $('pu-visor').style.display = 'block';

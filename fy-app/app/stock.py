@@ -15,7 +15,15 @@ Los ítems posibles son los de la lista de materiales (materiales.json).
 Costos: se usa el ÚLTIMO PRECIO DE REPOSICIÓN. Un movimiento puede traer su
 precio; si no lo trae, toma el último precio cargado de ese ítem; si no hay
 ninguno, queda marcado como "falta precio" -- nunca es un error. Un sobrante
-(reposición sin precio de compra) tampoco cambia el último precio. Es global
+de obra no es una compra: puede traer un precio de referencia, pero nunca cambia
+el último precio.
+
+Ganancia de materiales (siempre por obra o por mes, sin total general):
+  - lo consumido: (precio cobrado - precio de reposición) x cantidad. La
+    reposición es la PRIMERA compra posterior al consumo (lo que costó volver a
+    tener ese material, así la inflación no cuenta como ganancia); mientras no se
+    haya vuelto a comprar se usa el último precio y queda "provisorio";
+  - lo sobrante de la obra: cuenta entero, a su precio de referencia. Es global
 (no va dentro de ninguna obra): vive en stock.json junto a precios.json y
 materiales.json.
 """
@@ -45,6 +53,7 @@ def leer() -> dict:
     datos.setdefault("alias", {})          # nombre de producto de una compra -> id del ítem (se aprende al importar)
     datos.setdefault("minimos", {})        # id del ítem -> stock mínimo (alerta de "bajo stock"); sin clave = sin alerta
     datos.setdefault("recargoPct", 0)      # último recargo usado en el PDF de materiales utilizados
+    datos.setdefault("cobros", {})         # id de obra -> {id del ítem: precio unitario cobrado al cliente}
     return datos
 
 
@@ -97,7 +106,9 @@ def agregar(datos: dict, mov: dict, usuario: str = "") -> dict:
     precio = _num(mov.get("precioUnitario"))
     if precio is not None and precio < 0:
         raise ValueError("El precio no puede ser negativo.")
-    origen = "cargado" if precio is not None else None
+    sobrante = bool(mov.get("sobrante")) and tipo == "reposicion"
+    # en un sobrante el precio es de referencia: no es una compra
+    origen = None if precio is None else ("referencia" if sobrante else "cargado")
     if precio is None:
         ultimo = ultimo_precio(datos["movimientos"], item["id"])
         if ultimo is not None:
@@ -107,14 +118,11 @@ def agregar(datos: dict, mov: dict, usuario: str = "") -> dict:
         "fecha": _fecha(mov.get("fecha")), "tipo": tipo,
         "itemId": item["id"], "item": item["item"], "unidad": item.get("unidad") or "u",
         "cantidad": cantidad, "precioUnitario": precio, "precioOrigen": origen,
-        # un sobrante entra sin precio de compra: no cambia el último precio
-        "sobrante": bool(mov.get("sobrante")) and tipo == "reposicion",
+        "sobrante": sobrante,
         "obraId": mov.get("obraId") or None, "obraNombre": (mov.get("obraNombre") or "").strip() or None,
         "nota": (mov.get("nota") or "").strip(),
         "creadoEl": int(time.time() * 1000), "creadoPor": usuario,
     }
-    if m["sobrante"] and origen == "cargado":
-        m["sobrante"] = False          # si trae precio es una compra, no un sobrante
     datos["movimientos"].append(m)
     return m
 
@@ -135,9 +143,7 @@ def actualizar(datos: dict, mov_id: str, campos: dict) -> dict:
         if p is not None and p < 0:
             raise ValueError("El precio no puede ser negativo.")
         m["precioUnitario"] = p
-        m["precioOrigen"] = "cargado" if p is not None else None
-        if p is not None:
-            m["sobrante"] = False
+        m["precioOrigen"] = None if p is None else ("referencia" if m.get("sobrante") else "cargado")
     if "fecha" in campos:
         m["fecha"] = _fecha(campos["fecha"])
     for k in ("nota", "obraNombre"):
@@ -293,6 +299,108 @@ def utilizados(datos: dict, obra_id: str = "", desde: str = "", hasta: str = "")
         out.append(l)
     out.sort(key=lambda l: ((l.get("categoria") or "~"), (l.get("item") or "").lower()))
     return out
+
+
+# ---------------------------------------------------------- ganancia de materiales
+def _reposicion(movs: list[dict], consumo: dict):
+    """(precio, es_definitivo) de lo que cuesta reponer lo que sacó un consumo."""
+    despues = [m for m in movs if m.get("itemId") == consumo["itemId"] and m.get("tipo") == "reposicion"
+               and m.get("precioOrigen") == "cargado" and m.get("precioUnitario") is not None
+               and _clave_orden(m) > _clave_orden(consumo)]
+    if despues:
+        return min(despues, key=_clave_orden)["precioUnitario"], True
+    ult = ultimo_precio(movs, consumo["itemId"])
+    return (ult if ult is not None else consumo.get("precioUnitario")), False
+
+
+def _partidas(datos: dict) -> list[dict]:
+    """Una partida por cada movimiento de una obra que suma (o resta) ganancia:
+    los consumos y los sobrantes. `ganancia` es None si le falta un precio."""
+    movs = datos["movimientos"]
+    cobros = datos.get("cobros") or {}
+    out = []
+    for m in listado(datos):
+        oid = m.get("obraId")
+        if not oid or not (m["tipo"] == "consumo" or m.get("sobrante")):
+            continue
+        p = {"obraId": oid, "obraNombre": m.get("obraNombre"), "itemId": m["itemId"], "item": m.get("item"),
+             "unidad": m.get("unidad") or "u", "cantidad": m["cantidad"], "fecha": m.get("fecha") or "",
+             "sobrante": bool(m.get("sobrante")), "provisorio": False}
+        if p["sobrante"]:
+            p["precio"] = m.get("precioEfectivo")
+            p["ganancia"] = None if p["precio"] is None else p["precio"] * m["cantidad"]
+        else:
+            costo, fijo = _reposicion(movs, m)
+            venta = (cobros.get(oid) or {}).get(m["itemId"])
+            p["costo"], p["venta"] = costo, venta
+            completo = costo is not None and venta is not None
+            p["ganancia"] = (venta - costo) * m["cantidad"] if completo else None
+            p["provisorio"] = completo and not fijo
+        out.append(p)
+    return out
+
+
+def materiales_obra(datos: dict, obra_id: str) -> dict:
+    """Lo que una obra usó del stock (con costo de reposición, precio cobrado y
+    ganancia) y lo que le sobró."""
+    partidas = [p for p in _partidas(datos) if p["obraId"] == obra_id]
+    lineas = utilizados(datos, obra_id)
+    for l in lineas:
+        suyas = [p for p in partidas if p["itemId"] == l["itemId"] and not p["sobrante"]]
+        con_costo = [p for p in suyas if p["costo"] is not None]
+        cant = sum(p["cantidad"] for p in con_costo)
+        l["costo"] = round(sum(p["costo"] * p["cantidad"] for p in con_costo) / cant, 2) if cant else None
+        l["venta"] = ((datos.get("cobros") or {}).get(obra_id) or {}).get(l["itemId"])
+        completas = [p["ganancia"] for p in suyas if p["ganancia"] is not None]
+        l["ganancia"] = round(sum(completas), 2) if completas else None
+        l["provisorio"] = any(p["provisorio"] for p in suyas)
+    sobrantes = [{"item": p["item"], "unidad": p["unidad"], "cantidad": p["cantidad"], "fecha": p["fecha"],
+                  "precio": p["precio"], "ganancia": None if p["ganancia"] is None else round(p["ganancia"], 2)}
+                 for p in sorted((p for p in partidas if p["sobrante"]), key=lambda p: (p["fecha"], p["item"] or ""))]
+    return {"lineas": lineas, "sobrantes": sobrantes, "recargoPct": datos.get("recargoPct") or 0,
+            "ganancia": round(sum(p["ganancia"] or 0 for p in partidas), 2),
+            "sinPrecio": sum(1 for l in lineas if l["venta"] is None or l["costo"] is None)
+                         + sum(1 for s in sobrantes if s["precio"] is None),
+            "provisorio": any(p["provisorio"] for p in partidas)}
+
+
+def ganancias(datos: dict, nombres: dict | None = None) -> dict:
+    """Ganancia de materiales por obra y por mes. A propósito no hay total general."""
+    nombres = nombres or {}
+    obras: dict[str, dict] = {}
+    meses: dict[str, float] = {}
+    for p in _partidas(datos):
+        o = obras.setdefault(p["obraId"], {"obraId": p["obraId"], "nombre": nombres.get(p["obraId"]) or p["obraNombre"]
+                                           or "(obra borrada)", "usados": 0.0, "sobrantes": 0.0,
+                                           "sinPrecio": 0, "provisorio": False, "ultimaFecha": ""})
+        o["ultimaFecha"] = max(o["ultimaFecha"], p["fecha"])
+        o["provisorio"] = o["provisorio"] or p["provisorio"]
+        if p["ganancia"] is None:
+            o["sinPrecio"] += 1
+            continue
+        o["sobrantes" if p["sobrante"] else "usados"] += p["ganancia"]
+        meses[p["fecha"][:7]] = meses.get(p["fecha"][:7], 0.0) + p["ganancia"]
+    for o in obras.values():
+        o["total"] = round(o["usados"] + o["sobrantes"], 2)
+        o["usados"], o["sobrantes"] = round(o["usados"], 2), round(o["sobrantes"], 2)
+    return {"obras": sorted(obras.values(), key=lambda o: o["ultimaFecha"], reverse=True),
+            "meses": [{"mes": k, "total": round(v, 2)} for k, v in sorted(meses.items(), reverse=True)]}
+
+
+def fijar_cobros(datos: dict, obra_id: str, precios: dict) -> None:
+    """Precio unitario cobrado al cliente por cada ítem en una obra. Vacío = se borra."""
+    if not obra_id:
+        raise ValueError("Falta la obra.")
+    nuevos = dict((datos.get("cobros") or {}).get(obra_id) or {})
+    for item_id, valor in (precios or {}).items():
+        v = _num(valor)
+        if v is not None and v < 0:
+            raise ValueError("El precio no puede ser negativo.")
+        if v is None:
+            nuevos.pop(item_id, None)
+        else:
+            nuevos[item_id] = round(v, 2)
+    datos.setdefault("cobros", {})[obra_id] = nuevos
 
 
 # -------------------------------------------------- otros dispositivos (celular)

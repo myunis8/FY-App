@@ -36,6 +36,7 @@ tr.prov td{opacity:.7}
 .tag{display:inline-block;font-size:.66rem;font-weight:600;padding:1px 7px;border-radius:99px;margin-left:5px;background:rgba(226,163,61,.18);color:var(--amber)}
 .tag.ok{background:rgba(76,175,130,.16);color:var(--green)}
 .barra{height:8px;border-radius:4px;background:var(--amber);min-width:2px}
+h2{font-family:'Space Grotesk',sans-serif;font-size:.82rem;margin:26px 0 8px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 .vacio{padding:30px;text-align:center;color:var(--muted)}
 .fila-ctl{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:6px 9px}
@@ -55,6 +56,7 @@ select{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
   <div id="tabla"></div>
   <div class="nota" style="margin-top:12px">Pesos por hora = (cobrado − gastos) ÷ horas-hombre. Sólo las obras <b>pagadas</b> cuentan para el promedio;
     las demás se muestran atenuadas con el valor provisorio (lo cobrado hasta ahora). No se usa ningún costo por hora cargado a mano.</div>
+  <div id="mat"></div>
 </main>
 <script src="/latido.js"></script>
 <script>
@@ -86,6 +88,20 @@ function pintar(){
       <td>${f.pesosPorHora ? `<div class="barra" style="width:${Math.max(2, 100 * f.pesosPorHora / mejor)}%"></div>` : ''}</td></tr>`).join('')}</tbody></table>`
     : '<div class="vacio">Todavía no hay obras con jornadas o gastos cargados.<br>Se cargan en cada obra, en "Jornadas y gastos".</div>';
   $('tabla').querySelectorAll('tr.fila').forEach(tr => tr.onclick = () => location.href = '/jornadas.html?obra=' + tr.dataset.id);
+  pintarMateriales();
+}
+const mes = m => new Date(m + '-15T12:00').toLocaleDateString('es-AR', {month:'long', year:'numeric'});
+function pintarMateriales(){
+  const m = datos.materiales || {obras:[], meses:[]};
+  $('mat').innerHTML = !m.obras.length ? '' : `<h2>Ganancia de materiales</h2>
+    <div class="nota" style="margin-bottom:10px">Lo cobrado menos lo que cuesta reponer lo usado, más los sobrantes de cada obra. La inflación no cuenta como ganancia.</div>
+    <table><thead><tr><th>Obra</th><th class="num">Materiales usados</th><th class="num">Sobrantes</th><th class="num">Ganancia</th></tr></thead><tbody>${
+    m.obras.map(f => `<tr class="fila" data-id="${esc(f.obraId)}"><td><b>${esc(f.nombre)}</b>
+      ${f.provisorio ? '<span class="tag">provisorio</span>' : ''}${f.sinPrecio ? `<div class="nota">${f.sinPrecio} movimiento(s) sin precio cargado no suman</div>` : ''}</td>
+      <td class="num">${plata(f.usados)}</td><td class="num">${plata(f.sobrantes)}</td><td class="num"><b>${plata(f.total)}</b></td></tr>`).join('')}</tbody></table>
+    ${m.meses.length ? `<h2>Por mes</h2><table><thead><tr><th>Mes</th><th class="num">Ganancia de materiales</th></tr></thead><tbody>${
+      m.meses.map(f => `<tr><td>${esc(mes(f.mes))}</td><td class="num">${plata(f.total)}</td></tr>`).join('')}</tbody></table>` : ''}`;
+  $('mat').querySelectorAll('tr.fila').forEach(tr => tr.onclick = () => location.href = '/materiales.html?obra=' + tr.dataset.id);
 }
 $('orden').onchange = pintar;
 cargar();

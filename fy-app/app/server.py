@@ -256,6 +256,9 @@ class Handler(BaseHTTPRequestHandler):
             datos = stock_mod.leer()
             return self._json({"lineas": stock_mod.utilizados(datos, g("obra"), g("desde"), g("hasta")),
                                "recargoPct": datos.get("recargoPct") or 0})
+        if ruta == "/api/stock/obra":
+            oid = (parse_qs(urlparse(self.path).query).get("obra") or [""])[0]
+            return self._json(stock_mod.materiales_obra(stock_mod.leer(), oid))
         if ruta == "/api/estadisticas":
             return self._json(self._estadisticas())
         if len(partes) == 4 and partes[:2] == ["api", "obras"] and partes[3] == "jornadas":
@@ -406,6 +409,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._error(str(e))
             stock_mod.guardar(datos)
             return self._json({"ok": True, **stock_mod.payload(datos)})
+        if ruta == "/api/stock/cobros":
+            datos = stock_mod.leer()
+            try:
+                stock_mod.fijar_cobros(datos, cuerpo.get("obraId"), cuerpo.get("precios"))
+            except ValueError as e:
+                return self._error(str(e))
+            stock_mod.guardar(datos)
+            return self._json({"ok": True, **stock_mod.materiales_obra(datos, cuerpo["obraId"])})
         if ruta == "/api/stock/pdf-utilizados":
             lineas = cuerpo.get("lineas") or []
             if not lineas:
@@ -415,8 +426,12 @@ class Handler(BaseHTTPRequestHandler):
                 datos["recargoPct"] = float(cuerpo.get("recargoPct") or 0)
             except (TypeError, ValueError):
                 datos["recargoPct"] = 0
-            stock_mod.guardar(datos)
             try:
+                if cuerpo.get("obraId"):              # lo que va en el PDF es lo que se le cobra al cliente
+                    filas, _ = pdf_utilizados.calcular(lineas)
+                    stock_mod.fijar_cobros(datos, cuerpo["obraId"], {
+                        f["itemId"]: f["unitario"] for f in filas if f.get("itemId") and f["unitario"] is not None})
+                stock_mod.guardar(datos)
                 pdf = pdf_utilizados.generar(cuerpo)
             except Exception as e:
                 return self._error(f"No pude generar el PDF: {e}", 500)
@@ -972,7 +987,8 @@ class Handler(BaseHTTPRequestHandler):
     def _estadisticas():
         """Una fila por obra de este equipo, para comparar entre obras."""
         filas = []
-        for r in almacen.listar_resumenes():
+        resumenes = almacen.listar_resumenes()
+        for r in resumenes:
             obra = almacen.leer_obra(r.get("id"))
             if obra is None:
                 continue
@@ -985,7 +1001,8 @@ class Handler(BaseHTTPRequestHandler):
         horas = sum(f["horasHombre"] for f in pagadas)
         if horas > 0:
             promedio = round(sum(f["neto"] for f in pagadas) / horas, 2)      # ponderado por horas
-        return {"obras": filas, "promedioPagadas": promedio, "nPagadas": len(pagadas)}
+        materiales = stock_mod.ganancias(stock_mod.leer(), {r.get("id"): r.get("nombre") for r in resumenes})
+        return {"obras": filas, "promedioPagadas": promedio, "nPagadas": len(pagadas), "materiales": materiales}
 
     @staticmethod
     def _respuesta_automatizaciones(obra):
