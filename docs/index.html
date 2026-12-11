@@ -195,7 +195,7 @@ h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mu
       <div class="campo"><label for="f-precio">Precio unitario ($)</label>
         <input id="f-precio" inputmode="decimal">
         <div class="muted" id="a-precio" style="margin-top:4px"></div></div>
-      <label class="chk" id="c-sobrante"><input type="checkbox" id="f-sobrante"> Es un sobrante de obra (sin precio de compra)</label>
+      <label class="chk" id="c-sobrante"><input type="checkbox" id="f-sobrante"> Es un sobrante de obra (no es una compra)</label>
       <div class="campo"><label for="f-obra">Obra (opcional)</label>
         <select id="f-obra"><option value="">—</option></select></div>
       <div class="campo"><label for="f-nota">Nota (opcional)</label><input id="f-nota"></div>
@@ -228,7 +228,7 @@ const num = v => { let t=String(v).trim(); if(t==='') return null;
   const n=parseFloat(t); return isFinite(n)?n:null; };
 
 /* ------------------------------------------------------------ conexión */
-const VERSION_LITE = '1.1.1';        // versión de FY Manager Lite (sube con los cambios de esta página)
+const VERSION_LITE = '1.2.0';        // versión de FY Manager Lite (sube con los cambios de esta página)
 let cfg = null;
 try{ cfg = JSON.parse(localStorage.getItem('fy_movil') || 'null'); }catch(e){}
 const encRuta = r => r.split('/').map(encodeURIComponent).join('/');
@@ -583,10 +583,9 @@ function pintarForm(){
   const up = itemSel ? ultimoPrecio(itemSel.id) : null;
   const stk = itemSel ? todos().filter(m => m.itemId === itemSel.id).reduce((s,m) => s + (m.tipo==='reposicion' ? m.cantidad : -m.cantidad), 0) : 0;
   $('a-item').textContent = itemSel ? `En stock: ${cant(stk)} ${itemSel.unidad}` : '';
-  $('a-precio').textContent = $('f-sobrante').checked ? 'Un sobrante no tiene precio de compra: se usa el último y no lo cambia.'
+  $('a-precio').textContent = $('f-sobrante').checked ? 'Precio de referencia (vacío = el último), no cambia el último precio. Elegí la obra para que cuente como ganancia.'
     : itemSel ? (up != null ? `Último precio: ${plata(up)}. Vacío = se usa ese.` : 'Todavía no hay precio de este ítem: vacío = queda "falta precio".')
     : 'Vacío = se usa el último precio (o queda "falta precio").';
-  $('f-precio').disabled = rep && $('f-sobrante').checked; if($('f-precio').disabled) $('f-precio').value = '';
 }
 $('f-sobrante').addEventListener('input', pintarForm);
 function filtrados(){
@@ -616,14 +615,15 @@ $('b-registrar').onclick = async () => {
   if(!itemSel){ toast('Elegí un ítem de la lista.'); return; }
   const c = num($('f-cant').value);
   if(c == null || c <= 0){ toast('Poné una cantidad mayor que cero.'); return; }
-  let precio = $('f-precio').disabled ? null : num($('f-precio').value), origen = null;
-  if(precio != null){ if(precio < 0){ toast('El precio no puede ser negativo.'); return; } origen = 'cargado'; }
+  const sobrante = tipo === 'reposicion' && $('f-sobrante').checked;
+  let precio = num($('f-precio').value), origen = null;
+  if(precio != null){ if(precio < 0){ toast('El precio no puede ser negativo.'); return; } origen = sobrante ? 'referencia' : 'cargado'; }
   else { const up = ultimoPrecio(itemSel.id); if(up != null){ precio = up; origen = 'ultimo'; } }
   const op = $('f-obra').selectedOptions[0];
   const id = 'mv_' + Date.now().toString(16) + '_m' + Math.random().toString(16).slice(2, 6);
   const mov = {id, fecha:$('f-fecha').value || hoy(), tipo, itemId:itemSel.id, item:itemSel.item,
     unidad:itemSel.unidad, cantidad:c, precioUnitario:precio, precioOrigen:origen,
-    sobrante: tipo === 'reposicion' && $('f-sobrante').checked && origen !== 'cargado',
+    sobrante,
     obraId:$('f-obra').value || null, obraNombre: op && op.value ? op.dataset.n : null,
     nota:$('f-nota').value.trim(), creadoEl:Date.now(), creadoPor:cfg.usuario, origen:'celular'};
   const b = $('b-registrar'); b.disabled = true; b.textContent = 'Guardando…';
